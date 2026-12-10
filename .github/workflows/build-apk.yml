@@ -40,3 +40,5 @@ jobs:
           name: RANAH-USB-CAMERA
           path: app/build/outputs/apk/debug/app-debug.apk
           
+
+# Rebuild after adding the visible fullscreen toggle.

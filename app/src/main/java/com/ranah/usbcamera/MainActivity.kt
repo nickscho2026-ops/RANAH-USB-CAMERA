@@ -19,15 +19,35 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 class MainActivity : ComponentActivity() {
+    private var immersive = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableImmersiveFullscreen()
-        setContent { RanahUsbCameraApp() }
+        setContent {
+            RanahUsbCameraApp(
+                isFullscreen = immersive,
+                onToggleFullscreen = { toggleFullscreen() }
+            )
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) enableImmersiveFullscreen()
+        if (hasFocus && immersive) enableImmersiveFullscreen()
+    }
+
+    private fun toggleFullscreen() {
+        immersive = !immersive
+        if (immersive) enableImmersiveFullscreen()
+        else window.decorView.systemUiVisibility = 0
+        window.decorView.post {
+            setContent {
+                RanahUsbCameraApp(
+                    isFullscreen = immersive,
+                    onToggleFullscreen = { toggleFullscreen() }
+                )
+            }
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -44,7 +64,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun RanahUsbCameraApp() {
+fun RanahUsbCameraApp(isFullscreen: Boolean, onToggleFullscreen: () -> Unit) {
     val navy = Color(0xFF081426)
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -59,7 +79,7 @@ fun RanahUsbCameraApp() {
                         modifier = Modifier.weight(1.6f).fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Header()
+                        Header(isFullscreen, onToggleFullscreen)
                         MonitorCard(modifier = Modifier.weight(1f).fillMaxWidth())
                         Footer()
                     }
@@ -68,11 +88,7 @@ fun RanahUsbCameraApp() {
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text(
-                            "PILIH SUMBER KAMERA",
-                            color = Color.LightGray,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Text("PILIH SUMBER KAMERA", color = Color.LightGray, fontWeight = FontWeight.Bold)
                         CameraButton("USB OTG / UVC")
                         CameraButton("HDMI CAPTURE")
                         CameraButton("IP CAMERA • RTSP / ONVIF")
@@ -85,13 +101,9 @@ fun RanahUsbCameraApp() {
                     modifier = Modifier.fillMaxSize().padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Header()
+                    Header(isFullscreen, onToggleFullscreen)
                     MonitorCard(modifier = Modifier.fillMaxWidth().height(230.dp))
-                    Text(
-                        "PILIH SUMBER KAMERA",
-                        color = Color.LightGray,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text("PILIH SUMBER KAMERA", color = Color.LightGray, fontWeight = FontWeight.Bold)
                     CameraButton("USB OTG / UVC")
                     CameraButton("HDMI CAPTURE")
                     CameraButton("IP CAMERA • RTSP / ONVIF")
@@ -104,28 +116,25 @@ fun RanahUsbCameraApp() {
 }
 
 @Composable
-private fun Header() {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(
-            "RANAH USB CAMERA",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White
-        )
-        Text(
-            "USB OTG • HDMI Capture • IP Camera",
-            color = Color.LightGray,
-            fontSize = 13.sp
-        )
+private fun Header(isFullscreen: Boolean, onToggleFullscreen: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text("RANAH USB CAMERA", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            OutlinedButton(onClick = onToggleFullscreen) {
+                Text(if (isFullscreen) "KELUAR FULL SCREEN" else "FULL SCREEN")
+            }
+        }
+        Text("USB OTG • HDMI Capture • IP Camera", color = Color.LightGray, fontSize = 13.sp)
     }
 }
 
 @Composable
 private fun MonitorCard(modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF14243A))
-    ) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = Color(0xFF14243A))) {
         Column(
             modifier = Modifier.fillMaxSize().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -139,19 +148,13 @@ private fun MonitorCard(modifier: Modifier = Modifier) {
                 Text("FPS: --", color = Color(0xFF36A8FF), fontWeight = FontWeight.Bold)
             }
             Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
+                modifier = Modifier.weight(1f).fillMaxWidth()
                     .background(Color(0xFF050B14), RoundedCornerShape(12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("LIVE VIEW", color = Color(0xFF36A8FF), fontWeight = FontWeight.Bold)
-                    Text(
-                        "Belum ada kamera terhubung",
-                        color = Color.LightGray,
-                        fontSize = 12.sp
-                    )
+                    Text("Belum ada kamera terhubung", color = Color.LightGray, fontSize = 12.sp)
                 }
             }
         }
@@ -160,9 +163,7 @@ private fun MonitorCard(modifier: Modifier = Modifier) {
 
 @Composable
 private fun CameraButton(label: String) {
-    Button(onClick = { }, modifier = Modifier.fillMaxWidth()) {
-        Text(label)
-    }
+    Button(onClick = { }, modifier = Modifier.fillMaxWidth()) { Text(label) }
 }
 
 @Composable

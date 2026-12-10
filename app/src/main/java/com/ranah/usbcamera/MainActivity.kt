@@ -70,7 +70,13 @@ fun RanahUsbCameraApp(isFullscreen: Boolean, onToggleFullscreen: () -> Unit) {
 
     MaterialTheme(colorScheme = darkColorScheme()) {
         Surface(modifier = Modifier.fillMaxSize(), color = navy) {
-            if (landscape) {
+            if (isFullscreen) {
+                MonitorCard(
+                    modifier = Modifier.fillMaxSize(),
+                    isFullscreen = true,
+                    onToggleFullscreen = onToggleFullscreen
+                )
+            } else if (landscape) {
                 Row(
                     modifier = Modifier.fillMaxSize().padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -79,8 +85,12 @@ fun RanahUsbCameraApp(isFullscreen: Boolean, onToggleFullscreen: () -> Unit) {
                         modifier = Modifier.weight(1.6f).fillMaxHeight(),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Header(isFullscreen, onToggleFullscreen)
-                        MonitorCard(modifier = Modifier.weight(1f).fillMaxWidth())
+                        Header()
+                        MonitorCard(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            isFullscreen = false,
+                            onToggleFullscreen = onToggleFullscreen
+                        )
                         Footer()
                     }
                     Column(
@@ -93,7 +103,6 @@ fun RanahUsbCameraApp(isFullscreen: Boolean, onToggleFullscreen: () -> Unit) {
                         CameraButton("HDMI CAPTURE")
                         CameraButton("IP CAMERA • RTSP / ONVIF")
                         Spacer(Modifier.weight(1f))
-                        Text("FPS: --", color = Color(0xFF36A8FF), fontWeight = FontWeight.Bold)
                     }
                 }
             } else {
@@ -101,8 +110,12 @@ fun RanahUsbCameraApp(isFullscreen: Boolean, onToggleFullscreen: () -> Unit) {
                     modifier = Modifier.fillMaxSize().padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Header(isFullscreen, onToggleFullscreen)
-                    MonitorCard(modifier = Modifier.fillMaxWidth().height(230.dp))
+                    Header()
+                    MonitorCard(
+                        modifier = Modifier.fillMaxWidth().height(270.dp),
+                        isFullscreen = false,
+                        onToggleFullscreen = onToggleFullscreen
+                    )
                     Text("PILIH SUMBER KAMERA", color = Color.LightGray, fontWeight = FontWeight.Bold)
                     CameraButton("USB OTG / UVC")
                     CameraButton("HDMI CAPTURE")
@@ -116,27 +129,26 @@ fun RanahUsbCameraApp(isFullscreen: Boolean, onToggleFullscreen: () -> Unit) {
 }
 
 @Composable
-private fun Header(isFullscreen: Boolean, onToggleFullscreen: () -> Unit) {
+private fun Header() {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("RANAH USB CAMERA", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
-            OutlinedButton(onClick = onToggleFullscreen) {
-                Text(if (isFullscreen) "KELUAR FULL SCREEN" else "FULL SCREEN")
-            }
-        }
+        Text("RANAH USB CAMERA", fontSize = 24.sp, fontWeight = FontWeight.Bold, color = Color.White)
         Text("USB OTG • HDMI Capture • IP Camera", color = Color.LightGray, fontSize = 13.sp)
     }
 }
 
 @Composable
-private fun MonitorCard(modifier: Modifier = Modifier) {
-    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = Color(0xFF14243A))) {
+private fun MonitorCard(
+    modifier: Modifier = Modifier,
+    isFullscreen: Boolean,
+    onToggleFullscreen: () -> Unit
+) {
+    Card(
+        modifier = modifier,
+        shape = if (isFullscreen) RoundedCornerShape(0.dp) else RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF14243A))
+    ) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(14.dp),
+            modifier = Modifier.fillMaxSize().padding(if (isFullscreen) 12.dp else 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
@@ -145,16 +157,24 @@ private fun MonitorCard(modifier: Modifier = Modifier) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("MONITOR KAMERA", color = Color.White, fontWeight = FontWeight.Bold)
-                Text("FPS: --", color = Color(0xFF36A8FF), fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("FPS: --", color = Color(0xFF36A8FF), fontWeight = FontWeight.Bold)
+                    OutlinedButton(
+                        onClick = onToggleFullscreen,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        Text(if (isFullscreen) "KELUAR" else "⛶ FULL SCREEN", fontSize = 11.sp)
+                    }
+                }
             }
             Box(
                 modifier = Modifier.weight(1f).fillMaxWidth()
-                    .background(Color(0xFF050B14), RoundedCornerShape(12.dp)),
+                    .background(Color(0xFF050B14), RoundedCornerShape(if (isFullscreen) 4.dp else 12.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("LIVE VIEW", color = Color(0xFF36A8FF), fontWeight = FontWeight.Bold)
-                    Text("Belum ada kamera terhubung", color = Color.LightGray, fontSize = 12.sp)
+                    Text("LIVE VIEW", color = Color(0xFF36A8FF), fontWeight = FontWeight.Bold, fontSize = 22.sp)
+                    Text("Belum ada kamera terhubung", color = Color.LightGray, fontSize = 13.sp)
                 }
             }
         }

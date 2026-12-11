@@ -142,6 +142,7 @@ class MainActivity : ComponentActivity() {
 
     private fun toggleFullscreen() {
         immersive = !immersive
+        requestedOrientation = if (immersive) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         if (immersive) enableImmersiveFullscreen()
         else window.decorView.systemUiVisibility = 0
         setContent {

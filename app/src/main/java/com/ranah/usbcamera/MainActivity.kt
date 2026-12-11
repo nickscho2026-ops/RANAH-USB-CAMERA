@@ -634,7 +634,7 @@ private fun SettingsPage(
     val unavailable = "Belum didukung pada versi RANAH USB CAMERA saat ini."
     Column(Modifier.fillMaxSize().background(Color(0xFF303030))) {
         Row(
-            Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF4053B5)).padding(horizontal = 18.dp),
+            Modifier.fillMaxWidth().background(Color(0xFF4053B5)).statusBarsPadding().height(64.dp).padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             TextButton(

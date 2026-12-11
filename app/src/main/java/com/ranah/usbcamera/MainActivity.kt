@@ -240,38 +240,104 @@ fun RanahUsbCameraApp(
     onConnectUsb: () -> Unit,
     onSurfaceReady: (AspectRatioSurfaceView) -> Unit
 ) {
-    val navy = Color(0xFF081426)
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    var menuExpanded by remember { mutableStateOf(false) }
+    var settingsExpanded by remember { mutableStateOf(false) }
+    var displayMode by remember { mutableStateOf("Fill") }
+    val blue = Color(0xFF4054B2)
     MaterialTheme(colorScheme = darkColorScheme()) {
-        Surface(Modifier.fillMaxSize(), color = navy) {
-            if (isFullscreen) {
-                MonitorCard(Modifier.fillMaxSize(), true, status, fps, onToggleFullscreen, onSurfaceReady)
-            } else if (landscape) {
-                Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Column(Modifier.weight(1.6f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Header()
-                        MonitorCard(Modifier.weight(1f).fillMaxWidth(), false, status, fps, onToggleFullscreen, onSurfaceReady)
-                        Footer()
+        Column(Modifier.fillMaxSize().background(Color.Black)) {
+            if (!isFullscreen) {
+                Row(
+                    Modifier.fillMaxWidth().height(60.dp).background(blue).padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("RANAH USB CAMERA", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                    Box {
+                        TextButton(onClick = { menuExpanded = true }) {
+                            Text("⋮", color = Color.White, fontSize = 28.sp)
+                        }
+                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                            DropdownMenuItem(text = { Text("Settings") }, onClick = {
+                                menuExpanded = false
+                                settingsExpanded = true
+                            })
+                            DropdownMenuItem(text = { Text("Enter fullscreen monitor") }, onClick = {
+                                menuExpanded = false
+                                onToggleFullscreen()
+                            })
+                        }
                     }
-                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("PILIH SUMBER KAMERA", color = Color.LightGray, fontWeight = FontWeight.Bold)
-                        CameraButton("USB OTG / UVC", onConnectUsb)
-                        CameraButton("HDMI CAPTURE", onConnectUsb)
-                        CameraButton("IP CAMERA • RTSP / ONVIF") { }
-                    }
-                }
-            } else {
-                Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Header()
-                    MonitorCard(Modifier.fillMaxWidth().height(300.dp), false, status, fps, onToggleFullscreen, onSurfaceReady)
-                    Text("PILIH SUMBER KAMERA", color = Color.LightGray, fontWeight = FontWeight.Bold)
-                    CameraButton("USB OTG / UVC", onConnectUsb)
-                    CameraButton("HDMI CAPTURE", onConnectUsb)
-                    CameraButton("IP CAMERA • RTSP / ONVIF") { }
-                    Spacer(Modifier.weight(1f))
-                    Footer()
                 }
             }
+            Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)) {
+                AndroidView(
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        scaleX = when (displayMode) { "Stretch" -> 1.35f; "Fit" -> 1f; else -> 1.24f }
+                        scaleY = when (displayMode) { "Stretch" -> 1f; "Fit" -> 1f; else -> 1.18f }
+                    },
+                    factory = { context ->
+                        AspectRatioSurfaceView(context).also {
+                            it.setAspectRatio(16, 9)
+                            onSurfaceReady(it)
+                        }
+                    },
+                    update = onSurfaceReady
+                )
+                if (status.contains("belum terdeteksi") || status.contains("Hubungkan") || status.contains("menunggu")) {
+                    Column(
+                        Modifier.align(Alignment.Center).padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text("▣", color = Color(0xFFB7B7B7), fontSize = 64.sp)
+                        Text("Hubungkan USB Webcam / HDMI Capture", color = Color.White, fontSize = 17.sp)
+                        Text(status, color = Color.LightGray, fontSize = 13.sp)
+                        Button(onClick = onConnectUsb) { Text("CONNECT USB CAMERA") }
+                    }
+                }
+                Row(
+                    Modifier.align(Alignment.BottomEnd).padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("FPS: $fps", color = Color(0xFF55C5FF), fontWeight = FontWeight.Bold)
+                    if (!isFullscreen) {
+                        TextButton(onClick = onToggleFullscreen) { Text("FULL SCREEN", color = Color.White) }
+                    }
+                }
+            }
+            if (!isFullscreen) {
+                Row(
+                    Modifier.fillMaxWidth().background(Color(0xFF101820)).padding(10.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text("USB OTG • UVC / HDMI Capture", color = Color.LightGray, fontSize = 12.sp)
+                }
+            }
+        }
+        if (settingsExpanded) {
+            AlertDialog(
+                onDismissRequest = { settingsExpanded = false },
+                title = { Text("Settings") },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Pengaturan tampilan preview")
+                        listOf("Fit", "Fill", "Stretch").forEach { mode ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = displayMode == mode, onClick = { displayMode = mode })
+                                Text(mode)
+                            }
+                        }
+                        Divider()
+                        Text("FPS aktif: $fps")
+                        Text("Status USB: $status", fontSize = 12.sp)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { settingsExpanded = false }) { Text("SELESAI") }
+                }
+            )
         }
     }
 }

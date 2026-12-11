@@ -333,14 +333,6 @@ fun RanahUsbCameraApp(
                     }
                 }
             }
-            if (!isFullscreen) {
-                Row(
-                    Modifier.fillMaxWidth().background(Color(0xFF101820)).padding(10.dp),
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text("USB OTG • UVC / HDMI Capture", color = Color.LightGray, fontSize = 12.sp)
-                }
-            }
         }
         if (settingsExpanded) {
             AlertDialog(

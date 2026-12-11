@@ -254,7 +254,7 @@ fun RanahUsbCameraApp(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var settingsExpanded by remember { mutableStateOf(false) }
-    var displayMode by remember { mutableStateOf("Fill") }
+    var displayMode by remember { mutableStateOf("Default") }
     var aspectRatio by remember { mutableStateOf("Default") }
     var showFps by remember { mutableStateOf(true) }
     var showAudioIndicator by remember { mutableStateOf(true) }

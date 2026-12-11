@@ -57,6 +57,7 @@ class MainActivity : ComponentActivity() {
     private val autoPipEnabled = mutableStateOf(false)
     private val fullscreenOnLaunch = mutableStateOf(false)
     private val recordingActive = mutableStateOf(false)
+    private val pipMode = mutableStateOf(false)
     private var cameraHelper: CameraHelper? = null
     private var previewSurface: AspectRatioSurfaceView? = null
     private val cameraStatus = mutableStateOf("Hubungkan HDMI Capture melalui OTG")
@@ -139,7 +140,7 @@ class MainActivity : ComponentActivity() {
                 onFullscreenOnLaunchChange = { setFullscreenOnLaunch(it) },
                 isRecording = recordingActive.value,
                 onToggleRecording = { toggleRecording() },
-                onEnterPip = { enterPipMode() }
+                onEnterPip = { enterPipMode() }, inPipMode = pipMode.value
             )
         }
         if (immersive) window.decorView.post { enableImmersiveFullscreen() }
@@ -177,6 +178,14 @@ class MainActivity : ComponentActivity() {
         cameraHelper?.release()
         cameraHelper = null
         super.onDestroy()
+    }
+
+    override fun onPictureInPictureModeChanged(
+        isInPictureInPictureMode: Boolean,
+        newConfig: Configuration
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        pipMode.value = isInPictureInPictureMode
     }
 
     override fun onUserLeaveHint() {
@@ -401,7 +410,7 @@ class MainActivity : ComponentActivity() {
                 onFullscreenOnLaunchChange = { setFullscreenOnLaunch(it) },
                 isRecording = recordingActive.value,
                 onToggleRecording = { toggleRecording() },
-                onEnterPip = { enterPipMode() }
+                onEnterPip = { enterPipMode() }, inPipMode = pipMode.value
             )
         }
     }
@@ -437,7 +446,8 @@ fun RanahUsbCameraApp(
     onFullscreenOnLaunchChange: (Boolean) -> Unit,
     isRecording: Boolean,
     onToggleRecording: () -> Unit,
-    onEnterPip: () -> Unit
+    onEnterPip: () -> Unit,
+    inPipMode: Boolean
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var settingsExpanded by remember { mutableStateOf(false) }
@@ -486,6 +496,7 @@ fun RanahUsbCameraApp(
                     onSurfaceReady(view)
                 }
             )
+            if (!inPipMode) {
             if (showOverlay) {
                 Row(
                     modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
@@ -551,8 +562,9 @@ fun RanahUsbCameraApp(
             ) {
                 Text(if (isRecording) "HENTIKAN REKAM" else "MULAI REKAM")
             }
+            }
         }
-        if (settingsExpanded) {
+        if (settingsExpanded && !inPipMode) {
             SettingsPage(
                 appTitle = appTitle,
                 onAppTitleChange = { appTitle = it },

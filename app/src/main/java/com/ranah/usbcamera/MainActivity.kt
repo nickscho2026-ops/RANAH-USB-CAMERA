@@ -264,8 +264,8 @@ fun RanahUsbCameraApp(
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = when (displayMode) { "Stretch" -> 1.35f; "Fit" -> 1f; else -> 1.24f }
-                    scaleY = when (displayMode) { "Stretch" -> 1f; "Fit" -> 1f; else -> 1.18f }
+                    scaleX = when (displayMode) { "Fit (Stretch)" -> 1.35f; "Default" -> 1f; else -> 1.24f }
+                    scaleY = when (displayMode) { "Fit (Stretch)" -> 1f; "Default" -> 1f; else -> 1.18f }
                 },
                 factory = { context ->
                     AspectRatioSurfaceView(context).also {
@@ -273,6 +273,10 @@ fun RanahUsbCameraApp(
                             "16:9" -> it.setAspectRatio(16, 9)
                             "4:3" -> it.setAspectRatio(4, 3)
                             "1:1" -> it.setAspectRatio(1, 1)
+                            "21:9" -> it.setAspectRatio(21, 9)
+                            "9:16" -> it.setAspectRatio(9, 16)
+                            "3:4" -> it.setAspectRatio(3, 4)
+                            "9:21" -> it.setAspectRatio(9, 21)
                             else -> it.setAspectRatio(16, 9)
                         }
                         onSurfaceReady(it)
@@ -283,6 +287,10 @@ fun RanahUsbCameraApp(
                         "16:9" -> view.setAspectRatio(16, 9)
                         "4:3" -> view.setAspectRatio(4, 3)
                         "1:1" -> view.setAspectRatio(1, 1)
+                        "21:9" -> view.setAspectRatio(21, 9)
+                        "9:16" -> view.setAspectRatio(9, 16)
+                        "3:4" -> view.setAspectRatio(3, 4)
+                        "9:21" -> view.setAspectRatio(9, 21)
                         else -> view.setAspectRatio(16, 9)
                     }
                     onSurfaceReady(view)
@@ -363,7 +371,7 @@ fun RanahUsbCameraApp(
                         }
                         Divider()
                         Text("Tampilan layar", fontWeight = FontWeight.SemiBold)
-                        listOf("Fit", "Fill", "Stretch").forEach { mode ->
+                        listOf("Default", "Fit (Crop)", "Fit (Stretch)").forEach { mode ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(selected = displayMode == mode, onClick = { displayMode = mode })
                                 Text(mode)

@@ -253,6 +253,7 @@ fun RanahUsbCameraApp(
     var displayMode by remember { mutableStateOf("Fill") }
     var aspectRatio by remember { mutableStateOf("Default") }
     var showFps by remember { mutableStateOf(true) }
+    var showAudioIndicator by remember { mutableStateOf(true) }
     var showOverlay by remember { mutableStateOf(true) }
     var appTitle by remember { mutableStateOf("RANAH USB CAMERA") }
     val cameraIsOpen = status.contains("Kamera terbuka", ignoreCase = true) || ((fps.toIntOrNull() ?: 0) > 0)
@@ -325,6 +326,12 @@ fun RanahUsbCameraApp(
                     Button(onClick = onConnectUsb) { Text("CONNECT USB CAMERA") }
                 }
             }
+            if (showAudioIndicator) {
+                Text("◖)) AUDIO", Modifier.align(Alignment.TopStart)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(start = 18.dp, top = 48.dp),
+                    color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            }
             if (showFps) {
                 Text("FPS: $fps", Modifier.align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.navigationBars)
@@ -365,8 +372,12 @@ fun RanahUsbCameraApp(
                             Text("Tampilkan judul dan tombol gear")
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = showAudioIndicator, onCheckedChange = { showAudioIndicator = it })
+                            Text("Display Audio Indicator")
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = showFps, onCheckedChange = { showFps = it })
-                            Text("Display FPS")
+                            Text("Display FPS & Format")
                         }
                         Text("FPS aktif: $fps", color = Color(0xFF55C5FF))
                         Text("Status USB: $status", fontSize = 12.sp, color = Color.LightGray)

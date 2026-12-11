@@ -1,7 +1,10 @@
 package com.ranah.usbcamera
 
 import android.content.res.Configuration
+import android.hardware.usb.UsbDevice
 import android.os.Bundle
+import android.view.SurfaceHolder
+import android.view.SurfaceView
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -9,7 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,17 +20,108 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import com.herohan.uvcapp.CameraHelper
+import com.herohan.uvcapp.ICameraHelper
+import com.serenegiant.usb.Size
+import com.serenegiant.utils.UVCUtils
 
 class MainActivity : ComponentActivity() {
     private var immersive = false
+    private var cameraHelper: CameraHelper? = null
+    private var previewSurface: SurfaceView? = null
+    private val cameraStatus = mutableStateOf("Hubungkan HDMI Capture melalui OTG")
+    private val cameraFps = mutableStateOf("--")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        UVCUtils.init(application)
         setContent {
             RanahUsbCameraApp(
                 isFullscreen = immersive,
-                onToggleFullscreen = { toggleFullscreen() }
+                status = cameraStatus.value,
+                fps = cameraFps.value,
+                onToggleFullscreen = { toggleFullscreen() },
+                onConnectUsb = { connectUsbCamera() },
+                onSurfaceReady = { view -> attachPreviewSurface(view) }
             )
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (cameraHelper == null) {
+            cameraHelper = CameraHelper().also { it.setStateCallback(cameraStateCallback) }
+        }
+    }
+
+    override fun onStop() {
+        cameraHelper?.release()
+        cameraHelper = null
+        previewSurface = null
+        super.onStop()
+    }
+
+    private fun connectUsbCamera() {
+        val helper = cameraHelper
+        if (helper == null) {
+            cameraStatus.value = "Menyiapkan USB camera…"
+            return
+        }
+        val devices = helper.deviceList
+        if (devices.isNullOrEmpty()) {
+            cameraStatus.value = "Capture card belum terdeteksi. Periksa OTG dan daya USB."
+        } else {
+            cameraStatus.value = "Perangkat ditemukan. Meminta izin USB…"
+            helper.selectDevice(devices[0])
+        }
+    }
+
+    private fun attachPreviewSurface(view: SurfaceView) {
+        if (previewSurface === view) return
+        previewSurface = view
+        view.holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(holder: SurfaceHolder) {
+                cameraHelper?.addSurface(holder.surface, false)
+            }
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
+            override fun surfaceDestroyed(holder: SurfaceHolder) {
+                cameraHelper?.removeSurface(holder.surface)
+            }
+        })
+    }
+
+    private val cameraStateCallback = object : ICameraHelper.StateCallback {
+        override fun onAttach(device: UsbDevice) {
+            runOnUiThread {
+                cameraStatus.value = "HDMI Capture terdeteksi: ${device.productName ?: device.deviceName}. Meminta izin…"
+            }
+            cameraHelper?.selectDevice(device)
+        }
+        override fun onDeviceOpen(device: UsbDevice, isFirstOpen: Boolean) {
+            runOnUiThread { cameraStatus.value = "Izin USB diberikan. Membuka kamera…" }
+            cameraHelper?.openCamera()
+        }
+        override fun onCameraOpen(device: UsbDevice) {
+            cameraHelper?.startPreview()
+            previewSurface?.holder?.surface?.let { cameraHelper?.addSurface(it, false) }
+            runOnUiThread { cameraStatus.value = "LIVE • ${device.productName ?: "USB UVC"}" }
+        }
+        override fun onCameraClose(device: UsbDevice) {
+            runOnUiThread { cameraStatus.value = "Kamera USB ditutup" }
+        }
+        override fun onDeviceClose(device: UsbDevice) = Unit
+        override fun onDetach(device: UsbDevice) {
+            runOnUiThread {
+                cameraStatus.value = "HDMI Capture terlepas"
+                cameraFps.value = "--"
+            }
+        }
+        override fun onCancel(device: UsbDevice) {
+            runOnUiThread { cameraStatus.value = "Izin USB dibatalkan" }
+        }
+        override fun onError(device: UsbDevice, e: com.herohan.uvcapp.CameraException) {
+            runOnUiThread { cameraStatus.value = "Gagal membuka USB: ${e.message ?: "periksa perangkat"}" }
         }
     }
 
@@ -40,86 +134,68 @@ class MainActivity : ComponentActivity() {
         immersive = !immersive
         if (immersive) enableImmersiveFullscreen()
         else window.decorView.systemUiVisibility = 0
-        window.decorView.post {
-            setContent {
-                RanahUsbCameraApp(
-                    isFullscreen = immersive,
-                    onToggleFullscreen = { toggleFullscreen() }
-                )
-            }
+        setContent {
+            RanahUsbCameraApp(
+                isFullscreen = immersive,
+                status = cameraStatus.value,
+                fps = cameraFps.value,
+                onToggleFullscreen = { toggleFullscreen() },
+                onConnectUsb = { connectUsbCamera() },
+                onSurfaceReady = { view -> attachPreviewSurface(view) }
+            )
         }
     }
 
     @Suppress("DEPRECATION")
     private fun enableImmersiveFullscreen() {
         window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                or View.SYSTEM_UI_FLAG_FULLSCREEN
-                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+                View.SYSTEM_UI_FLAG_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
             )
     }
 }
 
 @Composable
-fun RanahUsbCameraApp(isFullscreen: Boolean, onToggleFullscreen: () -> Unit) {
+fun RanahUsbCameraApp(
+    isFullscreen: Boolean,
+    status: String,
+    fps: String,
+    onToggleFullscreen: () -> Unit,
+    onConnectUsb: () -> Unit,
+    onSurfaceReady: (SurfaceView) -> Unit
+) {
     val navy = Color(0xFF081426)
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
-
     MaterialTheme(colorScheme = darkColorScheme()) {
-        Surface(modifier = Modifier.fillMaxSize(), color = navy) {
+        Surface(Modifier.fillMaxSize(), color = navy) {
             if (isFullscreen) {
-                MonitorCard(
-                    modifier = Modifier.fillMaxSize(),
-                    isFullscreen = true,
-                    onToggleFullscreen = onToggleFullscreen
-                )
+                MonitorCard(Modifier.fillMaxSize(), true, status, fps, onToggleFullscreen, onSurfaceReady)
             } else if (landscape) {
-                Row(
-                    modifier = Modifier.fillMaxSize().padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1.6f).fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
+                Row(Modifier.fillMaxSize().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(Modifier.weight(1.6f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Header()
-                        MonitorCard(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            isFullscreen = false,
-                            onToggleFullscreen = onToggleFullscreen
-                        )
+                        MonitorCard(Modifier.weight(1f).fillMaxWidth(), false, status, fps, onToggleFullscreen, onSurfaceReady)
                         Footer()
                     }
-                    Column(
-                        modifier = Modifier.weight(1f).fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
+                    Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text("PILIH SUMBER KAMERA", color = Color.LightGray, fontWeight = FontWeight.Bold)
-                        CameraButton("USB OTG / UVC")
-                        CameraButton("HDMI CAPTURE")
-                        CameraButton("IP CAMERA • RTSP / ONVIF")
-                        Spacer(Modifier.weight(1f))
+                        CameraButton("USB OTG / UVC", onConnectUsb)
+                        CameraButton("HDMI CAPTURE", onConnectUsb)
+                        CameraButton("IP CAMERA • RTSP / ONVIF") { }
                     }
                 }
             } else {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
+                Column(Modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Header()
-                    MonitorCard(
-                        modifier = Modifier.fillMaxWidth().height(270.dp),
-                        isFullscreen = false,
-                        onToggleFullscreen = onToggleFullscreen
-                    )
+                    MonitorCard(Modifier.fillMaxWidth().height(300.dp), false, status, fps, onToggleFullscreen, onSurfaceReady)
                     Text("PILIH SUMBER KAMERA", color = Color.LightGray, fontWeight = FontWeight.Bold)
-                    CameraButton("USB OTG / UVC")
-                    CameraButton("HDMI CAPTURE")
-                    CameraButton("IP CAMERA • RTSP / ONVIF")
+                    CameraButton("USB OTG / UVC", onConnectUsb)
+                    CameraButton("HDMI CAPTURE", onConnectUsb)
+                    CameraButton("IP CAMERA • RTSP / ONVIF") { }
                     Spacer(Modifier.weight(1f))
                     Footer()
                 }
@@ -138,52 +214,38 @@ private fun Header() {
 
 @Composable
 private fun MonitorCard(
-    modifier: Modifier = Modifier,
-    isFullscreen: Boolean,
-    onToggleFullscreen: () -> Unit
+    modifier: Modifier,
+    fullscreen: Boolean,
+    status: String,
+    fps: String,
+    onToggleFullscreen: () -> Unit,
+    onSurfaceReady: (SurfaceView) -> Unit
 ) {
-    Card(
-        modifier = modifier,
-        shape = if (isFullscreen) RoundedCornerShape(0.dp) else RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF14243A))
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(if (isFullscreen) 12.dp else 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+    Card(modifier, shape = RoundedCornerShape(if (fullscreen) 0.dp else 20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF14243A))) {
+        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("MONITOR KAMERA", color = Color.White, fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("FPS: --", color = Color(0xFF36A8FF), fontWeight = FontWeight.Bold)
-                    OutlinedButton(
-                        onClick = onToggleFullscreen,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
-                    ) {
-                        Text(if (isFullscreen) "KELUAR" else "⛶ FULL SCREEN", fontSize = 11.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("FPS: $fps", color = Color(0xFF36A8FF), fontWeight = FontWeight.Bold)
+                    OutlinedButton(onClick = onToggleFullscreen, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)) {
+                        Text(if (fullscreen) "KELUAR" else "⛶ FULL SCREEN", fontSize = 10.sp)
                     }
                 }
             }
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth()
-                    .background(Color(0xFF050B14), RoundedCornerShape(if (isFullscreen) 4.dp else 12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("LIVE VIEW", color = Color(0xFF36A8FF), fontWeight = FontWeight.Bold, fontSize = 22.sp)
-                    Text("Belum ada kamera terhubung", color = Color.LightGray, fontSize = 13.sp)
-                }
-            }
+            AndroidView(
+                modifier = Modifier.weight(1f).fillMaxWidth().background(Color.Black, RoundedCornerShape(10.dp)),
+                factory = { context -> SurfaceView(context).also(onSurfaceReady) },
+                update = onSurfaceReady
+            )
+            Text(status, color = Color.LightGray, fontSize = 11.sp, maxLines = 2)
         }
     }
 }
 
 @Composable
-private fun CameraButton(label: String) {
-    Button(onClick = { }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+private fun CameraButton(label: String, onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) { Text(label) }
 }
 
 @Composable

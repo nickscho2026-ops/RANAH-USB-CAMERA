@@ -271,15 +271,6 @@ fun RanahUsbCameraApp(
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)) {
-                if (isFullscreen) {
-                    TextButton(
-                        onClick = onToggleFullscreen,
-                        modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
-                        colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
-                    ) {
-                        Text("‹  KEMBALI", fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
                 AndroidView(
                     modifier = Modifier.fillMaxSize().graphicsLayer {
                         scaleX = when (displayMode) { "Stretch" -> 1.35f; "Fit" -> 1f; else -> 1.24f }
@@ -287,14 +278,29 @@ fun RanahUsbCameraApp(
                     },
                     factory = { context ->
                         AspectRatioSurfaceView(context).also {
-                            // Keep Compose controls (including the back button) visible above the camera surface.
-                            it.setZOrderMediaOverlay(true)
                             it.setAspectRatio(16, 9)
                             onSurfaceReady(it)
                         }
                     },
                     update = onSurfaceReady
                 )
+                // Overlay controls are deliberately declared AFTER AndroidView.
+                if (isFullscreen) {
+                    Surface(
+                        modifier = Modifier.align(Alignment.TopStart).padding(14.dp),
+                        color = Color(0xCC202A44),
+                        shape = RoundedCornerShape(24.dp),
+                        tonalElevation = 6.dp
+                    ) {
+                        TextButton(
+                            onClick = onToggleFullscreen,
+                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
+                        ) {
+                            Text("‹  KEMBALI", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
                 if (status.contains("belum terdeteksi") || status.contains("Hubungkan") || status.contains("menunggu")) {
                     Column(
                         Modifier.align(Alignment.Center).padding(24.dp),

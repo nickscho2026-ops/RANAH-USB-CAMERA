@@ -20,6 +20,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
@@ -292,24 +293,66 @@ private fun MonitorCard(
     onToggleFullscreen: () -> Unit,
     onSurfaceReady: (AspectRatioSurfaceView) -> Unit
 ) {
-    Card(modifier, shape = RoundedCornerShape(if (fullscreen) 0.dp else 20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF14243A))) {
-        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("MONITOR KAMERA", color = Color.White, fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("FPS: $fps", color = Color(0xFF36A8FF), fontWeight = FontWeight.Bold)
-                    OutlinedButton(onClick = onToggleFullscreen, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)) {
-                        Text(if (fullscreen) "KELUAR" else "⛶ FULL SCREEN", fontSize = 10.sp)
+    if (fullscreen) {
+        // Fullscreen monitor: preview fills the whole display; controls float above it.
+        Box(modifier.fillMaxSize().background(Color.Black)) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    // Slight zoom crops the unused side/top margins on wide displays.
+                    scaleX = 1.18f
+                    scaleY = 1.18f
+                },
+                factory = { context ->
+                    AspectRatioSurfaceView(context).also {
+                        it.setAspectRatio(16, 9)
+                        onSurfaceReady(it)
+                    }
+                },
+                update = onSurfaceReady
+            )
+            Row(
+                Modifier.align(Alignment.TopStart).fillMaxWidth()
+                    .background(Color(0x99081426)).padding(horizontal = 20.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("MONITOR KAMERA", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("FPS: $fps", color = Color(0xFF36A8FF), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    OutlinedButton(onClick = onToggleFullscreen) {
+                        Text("KELUAR")
                     }
                 }
             }
-            AndroidView(
-                modifier = Modifier.weight(1f).fillMaxWidth().background(Color.Black, RoundedCornerShape(10.dp)),
-                factory = { context -> AspectRatioSurfaceView(context).also { it.setAspectRatio(16, 9); onSurfaceReady(it) } },
-                update = onSurfaceReady
+            Text(
+                status,
+                Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                    .background(Color(0x99081426)).padding(horizontal = 16.dp, vertical = 8.dp),
+                color = Color.LightGray,
+                fontSize = 12.sp,
+                maxLines = 2
             )
-            Text(status, color = Color.LightGray, fontSize = 11.sp, maxLines = 2)
+        }
+    } else {
+        Card(modifier, shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF14243A))) {
+            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("MONITOR KAMERA", color = Color.White, fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("FPS: $fps", color = Color(0xFF36A8FF), fontWeight = FontWeight.Bold)
+                        OutlinedButton(onClick = onToggleFullscreen, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)) {
+                            Text("⛶ FULL SCREEN", fontSize = 10.sp)
+                        }
+                    }
+                }
+                AndroidView(
+                    modifier = Modifier.weight(1f).fillMaxWidth().background(Color.Black, RoundedCornerShape(10.dp)),
+                    factory = { context -> AspectRatioSurfaceView(context).also { it.setAspectRatio(16, 9); onSurfaceReady(it) } },
+                    update = onSurfaceReady
+                )
+                Text(status, color = Color.LightGray, fontSize = 11.sp, maxLines = 2)
+            }
         }
     }
 }

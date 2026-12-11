@@ -255,30 +255,6 @@ fun RanahUsbCameraApp(
     val blue = Color(0xFF4054B2)
     MaterialTheme(colorScheme = darkColorScheme()) {
         Column(Modifier.fillMaxSize().background(Color.Black)) {
-            if (!isFullscreen) {
-                Row(
-                    Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(56.dp).background(Color.Black).padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("RANAH USB CAMERA", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Medium)
-                    Box {
-                        TextButton(onClick = { menuExpanded = true }) {
-                            Text("⋮", color = Color.White, fontSize = 28.sp)
-                        }
-                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                            DropdownMenuItem(text = { Text("Settings") }, onClick = {
-                                menuExpanded = false
-                                settingsExpanded = true
-                            })
-                            DropdownMenuItem(text = { Text("Enter fullscreen monitor") }, onClick = {
-                                menuExpanded = false
-                                onToggleFullscreen()
-                            })
-                        }
-                    }
-                }
-            }
             Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize().graphicsLayer {
@@ -293,6 +269,42 @@ fun RanahUsbCameraApp(
                     },
                     update = onSurfaceReady
                 )
+                // Transparent foreground title and settings gear.
+                if (!isFullscreen) {
+                    Row(
+                        modifier = Modifier.align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(start = 16.dp, end = 12.dp, top = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            "RANAH USB CAMERA",
+                            color = Color.White.copy(alpha = 0.82f),
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Box {
+                            TextButton(
+                                onClick = { menuExpanded = true },
+                                contentPadding = PaddingValues(6.dp)
+                            ) {
+                                Text("⚙", color = Color.White.copy(alpha = 0.9f), fontSize = 32.sp)
+                            }
+                            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                                DropdownMenuItem(text = { Text("Settings") }, onClick = {
+                                    menuExpanded = false
+                                    settingsExpanded = true
+                                })
+                                DropdownMenuItem(text = { Text("Enter fullscreen monitor") }, onClick = {
+                                    menuExpanded = false
+                                    onToggleFullscreen()
+                                })
+                            }
+                        }
+                    }
+                }
                 // Overlay controls are deliberately declared AFTER AndroidView.
                 if (isFullscreen) {
                     Surface(

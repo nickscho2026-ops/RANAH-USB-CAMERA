@@ -92,6 +92,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         UVCUtils.init(application)
+        window.statusBarColor = android.graphics.Color.BLACK
+        window.navigationBarColor = android.graphics.Color.BLACK
         setContent {
             RanahUsbCameraApp(
                 isFullscreen = immersive,
@@ -103,6 +105,12 @@ class MainActivity : ComponentActivity() {
             )
         }
         requestMediaPermissionsIfNeeded()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // Keep this Activity and the USB camera session alive when the phone rotates.
+        previewSurface?.requestLayout()
     }
 
     override fun onStart() {
@@ -249,7 +257,7 @@ fun RanahUsbCameraApp(
         Column(Modifier.fillMaxSize().background(Color.Black)) {
             if (!isFullscreen) {
                 Row(
-                    Modifier.fillMaxWidth().height(60.dp).background(blue).padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth().height(60.dp).background(Color.Black).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {

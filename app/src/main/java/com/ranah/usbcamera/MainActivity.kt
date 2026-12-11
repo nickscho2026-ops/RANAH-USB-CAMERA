@@ -257,7 +257,7 @@ fun RanahUsbCameraApp(
         Column(Modifier.fillMaxSize().background(Color.Black)) {
             if (!isFullscreen) {
                 Row(
-                    Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).height(60.dp).background(Color.Black).padding(horizontal = 16.dp),
+                    Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars).padding(top = 20.dp).height(68.dp).background(Color.Black).padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {

@@ -1,5 +1,7 @@
 package com.ranah.usbcamera
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.hardware.usb.UsbDevice
 import android.os.Bundle
@@ -7,6 +9,7 @@ import android.view.SurfaceHolder
 import com.serenegiant.widget.AspectRatioSurfaceView
 import android.view.View
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -32,6 +35,27 @@ class MainActivity : ComponentActivity() {
     private var previewSurface: AspectRatioSurfaceView? = null
     private val cameraStatus = mutableStateOf("Hubungkan HDMI Capture melalui OTG")
     private val cameraFps = mutableStateOf("--")
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        val cameraGranted = results[Manifest.permission.CAMERA] == true || hasPermission(Manifest.permission.CAMERA)
+        val microphoneGranted = results[Manifest.permission.RECORD_AUDIO] == true || hasPermission(Manifest.permission.RECORD_AUDIO)
+        cameraStatus.value = if (cameraGranted && microphoneGranted) {
+            "Izin kamera dan mikrofon diberikan. Hubungkan HDMI Capture melalui OTG."
+        } else {
+            "Izin kamera/mikrofon belum lengkap. Aktifkan melalui Pengaturan Aplikasi."
+        }
+    }
+
+    private fun hasPermission(permission: String): Boolean =
+        packageManager.checkPermission(permission, packageName) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestMediaPermissionsIfNeeded() {
+        val missing = arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+            .filterNot { hasPermission(it) }
+            .toTypedArray()
+        if (missing.isNotEmpty()) permissionLauncher.launch(missing)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,6 +70,7 @@ class MainActivity : ComponentActivity() {
                 onSurfaceReady = { view -> attachPreviewSurface(view) }
             )
         }
+        requestMediaPermissionsIfNeeded()
     }
 
     override fun onStart() {

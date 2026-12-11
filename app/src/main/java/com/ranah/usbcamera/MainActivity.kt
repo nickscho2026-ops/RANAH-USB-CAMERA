@@ -179,7 +179,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
-        if (pipEnabled.value && autoPipEnabled.value) enterPipMode()
+        if (pipEnabled.value && autoPipEnabled.value && cameraHelper?.isCameraOpened == true) enterPipMode()
     }
 
     private fun setForceLandscape(enabled: Boolean) {
@@ -210,6 +210,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun enterPipMode() {
+        if (cameraHelper?.isCameraOpened != true) {
+            Toast.makeText(this, "Hubungkan kamera USB sebelum membuka PIP.", Toast.LENGTH_SHORT).show()
+            return
+        }
         if (!pipEnabled.value) {
             Toast.makeText(this, "Aktifkan PIP terlebih dahulu di Pengaturan.", Toast.LENGTH_SHORT).show()
             return
@@ -502,11 +506,11 @@ fun RanahUsbCameraApp(
                     Text("▣", color = Color(0xFFB7B7B7), fontSize = 64.sp)
                     Text("Hubungkan USB Webcam / HDMI Capture", color = Color.White, fontSize = 17.sp)
                     Text(status, color = Color.LightGray, fontSize = 13.sp)
-                    Button(onClick = onConnectUsb) { Text("CONNECT USB CAMERA") }
+                    Button(onClick = onConnectUsb) { Text("HUBUNGKAN KAMERA USB") }
                 }
             }
             if (showAudioIndicator) {
-                Text("◖)) AUDIO", Modifier.align(Alignment.TopStart)
+                Text("◖)) SUARA", Modifier.align(Alignment.TopStart)
                     .windowInsetsPadding(WindowInsets.statusBars)
                     .padding(start = 18.dp, top = 48.dp),
                     color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp, fontWeight = FontWeight.Medium)

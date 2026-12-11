@@ -4,7 +4,7 @@ import android.content.res.Configuration
 import android.hardware.usb.UsbDevice
 import android.os.Bundle
 import android.view.SurfaceHolder
-import android.view.SurfaceView
+import com.serenegiant.widget.AspectRatioSurfaceView
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,7 +29,7 @@ import com.serenegiant.utils.UVCUtils
 class MainActivity : ComponentActivity() {
     private var immersive = false
     private var cameraHelper: CameraHelper? = null
-    private var previewSurface: SurfaceView? = null
+    private var previewSurface: AspectRatioSurfaceView? = null
     private val cameraStatus = mutableStateOf("Hubungkan HDMI Capture melalui OTG")
     private val cameraFps = mutableStateOf("--")
 
@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun attachPreviewSurface(view: SurfaceView) {
+    private fun attachPreviewSurface(view: AspectRatioSurfaceView) {
         if (previewSurface === view) return
         previewSurface = view
         view.holder.addCallback(object : SurfaceHolder.Callback {
@@ -104,8 +104,18 @@ class MainActivity : ComponentActivity() {
         }
         override fun onCameraOpen(device: UsbDevice) {
             cameraHelper?.startPreview()
+            val previewSize = cameraHelper?.previewSize
+            if (previewSize != null) {
+                previewSurface?.setAspectRatio(previewSize.width, previewSize.height)
+            }
             previewSurface?.holder?.surface?.let { cameraHelper?.addSurface(it, false) }
-            runOnUiThread { cameraStatus.value = "LIVE • ${device.productName ?: "USB UVC"}" }
+            runOnUiThread {
+                cameraStatus.value = if (previewSize != null) {
+                    "Kamera terbuka • ${previewSize.width}×${previewSize.height} • menunggu frame video"
+                } else {
+                    "Kamera terbuka • menyiapkan preview video"
+                }
+            }
         }
         override fun onCameraClose(device: UsbDevice) {
             runOnUiThread { cameraStatus.value = "Kamera USB ditutup" }
@@ -166,7 +176,7 @@ fun RanahUsbCameraApp(
     fps: String,
     onToggleFullscreen: () -> Unit,
     onConnectUsb: () -> Unit,
-    onSurfaceReady: (SurfaceView) -> Unit
+    onSurfaceReady: (AspectRatioSurfaceView) -> Unit
 ) {
     val navy = Color(0xFF081426)
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -235,7 +245,7 @@ private fun MonitorCard(
             }
             AndroidView(
                 modifier = Modifier.weight(1f).fillMaxWidth().background(Color.Black, RoundedCornerShape(10.dp)),
-                factory = { context -> SurfaceView(context).also(onSurfaceReady) },
+                factory = { context -> AspectRatioSurfaceView(context).also { it.setAspectRatio(16, 9); onSurfaceReady(it) } },
                 update = onSurfaceReady
             )
             Text(status, color = Color.LightGray, fontSize = 11.sp, maxLines = 2)

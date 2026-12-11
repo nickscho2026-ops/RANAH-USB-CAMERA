@@ -314,7 +314,7 @@ private fun MonitorCard(
             )
             Row(
                 Modifier.align(Alignment.TopStart).fillMaxWidth()
-                    .background(Color(0x88081426)).padding(horizontal = 16.dp, vertical = 7.dp),
+                    .padding(horizontal = 16.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -342,7 +342,7 @@ private fun MonitorCard(
             Text(
                 status,
                 Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                    .background(Color(0x77081426)).padding(horizontal = 12.dp, vertical = 3.dp),
+                    .padding(horizontal = 12.dp, vertical = 3.dp),
                 color = Color.LightGray,
                 fontSize = 10.sp,
                 maxLines = 1

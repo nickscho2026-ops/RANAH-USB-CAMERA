@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -255,7 +256,9 @@ fun RanahUsbCameraApp(
     var showFps by remember { mutableStateOf(true) }
     var showAudioIndicator by remember { mutableStateOf(true) }
     var showOverlay by remember { mutableStateOf(true) }
-    var appTitle by remember { mutableStateOf("RANAH USB CAMERA") }
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("ranah_settings", android.content.Context.MODE_PRIVATE) }
+    var appTitle by remember { mutableStateOf(prefs.getString("app_title", "RANAH USB CAMERA") ?: "RANAH USB CAMERA") }
     val cameraIsOpen = status.contains("Kamera terbuka", ignoreCase = true) || ((fps.toIntOrNull() ?: 0) > 0)
     MaterialTheme(colorScheme = darkColorScheme()) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -347,12 +350,12 @@ fun RanahUsbCameraApp(
                     Column(Modifier.fillMaxWidth().heightIn(max = 520.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("General Settings", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text("Nama aplikasi")
+                        Text("Custom App Title")
                         OutlinedTextField(value = appTitle, onValueChange = { appTitle = it },
                             singleLine = true, modifier = Modifier.fillMaxWidth())
                         Divider()
                         Text("Video View Aspect Ratio", fontWeight = FontWeight.SemiBold)
-                        listOf("Default", "16:9", "4:3", "1:1").forEach { ratio ->
+                        listOf("Default", "16:9", "4:3", "1:1", "21:9", "9:16", "3:4", "9:21").forEach { ratio ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(selected = aspectRatio == ratio, onClick = { aspectRatio = ratio })
                                 Text(ratio)
@@ -369,7 +372,7 @@ fun RanahUsbCameraApp(
                         Divider()
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = showOverlay, onCheckedChange = { showOverlay = it })
-                            Text("Tampilkan judul dan tombol gear")
+                            Text("Display Video Overlay on UI")
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = showAudioIndicator, onCheckedChange = { showAudioIndicator = it })
@@ -380,10 +383,17 @@ fun RanahUsbCameraApp(
                             Text("Display FPS & Format")
                         }
                         Text("FPS aktif: $fps", color = Color(0xFF55C5FF))
+                        Text("Format / resolusi: $status", fontSize = 12.sp, color = Color.LightGray)
+                        Divider()
+                        Text("FITUR LANJUTAN", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("High Performance Render — belum didukung API UVC saat ini", fontSize = 12.sp, color = Color.Gray)
+                        Text("Loop Recording — menunggu mesin perekam video", fontSize = 12.sp, color = Color.Gray)
+                        Text("SD Card / USB Disk — aktif setelah perekaman tersedia", fontSize = 12.sp, color = Color.Gray)
+                        Text("VR / Cardboard View — belum tersedia pada preview saat ini", fontSize = 12.sp, color = Color.Gray)
                         Text("Status USB: $status", fontSize = 12.sp, color = Color.LightGray)
                     }
                 },
-                confirmButton = { TextButton(onClick = { settingsExpanded = false }) { Text("SELESAI") } }
+                confirmButton = { TextButton(onClick = { prefs.edit().putString("app_title", appTitle).apply(); settingsExpanded = false }) { Text("SELESAI") } }
             )
         }
     }

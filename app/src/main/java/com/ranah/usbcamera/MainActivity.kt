@@ -203,7 +203,7 @@ class MainActivity : ComponentActivity() {
 
     private fun toggleFullscreen() {
         immersive = !immersive
-        requestedOrientation = if (immersive) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+        requestedOrientation = if (immersive) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
         if (immersive) enableImmersiveFullscreen()
         else window.decorView.systemUiVisibility = 0
         setContent {
@@ -243,6 +243,7 @@ fun RanahUsbCameraApp(
     var menuExpanded by remember { mutableStateOf(false) }
     var settingsExpanded by remember { mutableStateOf(false) }
     var displayMode by remember { mutableStateOf("Fill") }
+    val cameraIsOpen = status.startsWith("Kamera terbuka")
     val blue = Color(0xFF4054B2)
     MaterialTheme(colorScheme = darkColorScheme()) {
         Column(Modifier.fillMaxSize().background(Color.Black)) {
@@ -301,7 +302,7 @@ fun RanahUsbCameraApp(
                         }
                     }
                 }
-                if (status.contains("belum terdeteksi") || status.contains("Hubungkan") || status.contains("menunggu")) {
+                if (!cameraIsOpen && (status.contains("belum terdeteksi") || status.contains("Hubungkan") || status.contains("menunggu"))) {
                     Column(
                         Modifier.align(Alignment.Center).padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,

@@ -158,7 +158,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        if (!isInPictureInPictureMode) {
+        val inPip = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInPictureInPictureMode
+        if (!inPip) {
             if (cameraHelper?.isRecording == true) cameraHelper?.stopRecording()
             recordingActive.value = false
             stopFpsCounter()
@@ -167,6 +168,13 @@ class MainActivity : ComponentActivity() {
             previewSurface = null
         }
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        if (cameraHelper?.isRecording == true) cameraHelper?.stopRecording()
+        cameraHelper?.release()
+        cameraHelper = null
+        super.onDestroy()
     }
 
     override fun onUserLeaveHint() {
@@ -661,52 +669,54 @@ private fun SettingsPage(
             SettingsSwitchItem("Putar Audio di Latar Belakang", false, {}, "Audio background belum didukung.", enabled = false)
 
             SettingsSectionTitle("Perangkat UVC")
-            SettingsSwitchItem("Popup dialog when contain more than one sub-device", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Use hardware decoder", false, {}, "Hardware decoder belum dikonfigurasi.", enabled = false)
-            SettingsSwitchItem("H.264 Bypass", false, {}, "UVC-to-IP streaming belum tersedia.", enabled = false)
-            SettingsSwitchItem("H.265/HEVC Bypass", false, {}, "UVC-to-IP streaming belum tersedia.", enabled = false)
-            SettingsSwitchItem("MJPG Bypass", false, {}, "UVC-to-IP streaming belum tersedia.", enabled = false)
-            SettingsSwitchItem("JPEG Correction", false, {}, unavailable, enabled = false)
+            SettingsSwitchItem("Tampilkan pilihan jika perangkat memiliki beberapa sub-perangkat", false, {}, unavailable, enabled = false)
+            SettingsSwitchItem("Gunakan dekoder perangkat keras", false, {}, "Hardware decoder belum dikonfigurasi.", enabled = false)
+            SettingsSwitchItem("Teruskan H.264 tanpa konversi", false, {}, "UVC-to-IP streaming belum tersedia.", enabled = false)
+            SettingsSwitchItem("Teruskan H.265/HEVC tanpa konversi", false, {}, "UVC-to-IP streaming belum tersedia.", enabled = false)
+            SettingsSwitchItem("Teruskan MJPEG tanpa konversi", false, {}, "UVC-to-IP streaming belum tersedia.", enabled = false)
+            SettingsSwitchItem("Koreksi JPEG", false, {}, unavailable, enabled = false)
             SettingsTextItem("Deinterlace", "Blending — kontrol deinterlace belum tersedia")
-            SettingsSwitchItem("Enable UVC audio input", false, {}, "Audio dari perangkat UVC belum diaktifkan.", enabled = false)
-            SettingsSwitchItem("Audio playback", false, {}, "Audio playback belum diaktifkan.", enabled = false)
-            SettingsSwitchItem("Volume Limit", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Save latest device settings", false, {}, unavailable, enabled = false)
+            SettingsSwitchItem("Aktifkan masukan audio UVC", false, {}, "Audio dari perangkat UVC belum diaktifkan.", enabled = false)
+            SettingsSwitchItem("Pemutaran audio", false, {}, "Audio playback belum diaktifkan.", enabled = false)
+            SettingsSwitchItem("Batas volume", false, {}, unavailable, enabled = false)
+            SettingsSwitchItem("Simpan pengaturan perangkat terakhir", false, {}, unavailable, enabled = false)
 
             SettingsSectionTitle("Perangkat EasyCap")
             SettingsTextItem("Deinterlace", "Blending — belum tersedia")
-            SettingsSwitchItem("Enable audio input", false, {}, "Input audio EasyCap belum diaktifkan.", enabled = false)
-            SettingsSwitchItem("Audio playback", false, {}, "Audio playback EasyCap belum diaktifkan.", enabled = false)
-            SettingsTextItem("Reset Device Settings", "Reset pengaturan perangkat belum tersedia.")
+            SettingsSwitchItem("Aktifkan masukan audio", false, {}, "Input audio EasyCap belum diaktifkan.", enabled = false)
+            SettingsSwitchItem("Pemutaran audio", false, {}, "Audio playback EasyCap belum diaktifkan.", enabled = false)
+            SettingsTextItem("Atur ulang pengaturan perangkat", "Reset pengaturan perangkat belum tersedia.")
 
             SettingsSectionTitle("Perekaman, Foto, dan Server")
-            SettingsTextItem("Motion Detection Timeout(s)", "Deteksi gerakan belum tersedia.")
-            SettingsTextItem("Video overlay", "Teks, watermark, dan logo rekaman belum tersedia.")
-            SettingsSwitchItem("Use Codec Legacy API", false, {}, "Mesin perekam belum tersedia.", enabled = false)
-            SettingsSwitchItem("Add device name on file name", false, {}, "Perekaman belum tersedia.", enabled = false)
-            SettingsSwitchItem("Add EXIF Location", false, {}, "Snapshot dengan EXIF belum tersedia.", enabled = false)
-            SettingsTextItem("MP4 Format", "H.264 + AAC — format akan digunakan saat recording tersedia")
-            SettingsSwitchItem("Custom MP4 Bitrate", false, {}, "Pengaturan bitrate belum tersedia.", enabled = false)
-            SettingsTextItem("Bitrate(Mbps)", "10 — belum digunakan")
+            SettingsTextItem("Perekaman Video", "Gunakan tombol MULAI REKAM pada layar monitor. Video disimpan di folder Movies aplikasi RANAH.")
+            SettingsTextItem("Batas ukuran berkas", "Saat ini satu rekaman disimpan sebagai satu berkas MP4.")
+            SettingsTextItem("Batas waktu deteksi gerakan (detik)", "Deteksi gerakan belum tersedia.")
+            SettingsTextItem("Lapisan informasi video", "Teks, watermark, dan logo rekaman belum tersedia.")
+            SettingsSwitchItem("Gunakan API Codec Lama", false, {}, "Mode kompatibilitas tambahan belum tersedia.", enabled = false)
+            SettingsSwitchItem("Tambahkan nama perangkat pada nama berkas", false, {}, "Perekaman belum tersedia.", enabled = false)
+            SettingsSwitchItem("Tambahkan lokasi EXIF", false, {}, "Snapshot dengan EXIF belum tersedia.", enabled = false)
+            SettingsTextItem("Format Video", "MP4 dengan encoder H.264; dukungan audio mengikuti perangkat dan izin mikrofon.")
+            SettingsSwitchItem("Atur bitrate MP4 sendiri", false, {}, "Pengaturan bitrate belum tersedia.", enabled = false)
+            SettingsTextItem("Bitrate (Mbps)", "Mengikuti konfigurasi bawaan encoder UVC.")
 
             SettingsSectionTitle("Pengaturan Server")
-            SettingsTextItem("RTSP Format", "H.264 + AAC — server belum tersedia")
-            SettingsTextItem("SRT Format", "H.264 + AAC — server belum tersedia")
-            SettingsTextItem("FLV Format", "H.264 + AAC — server belum tersedia")
-            SettingsTextItem("RTMP Format", "H.264 + AAC — server belum tersedia")
-            SettingsTextItem("HEVC/AV1 over RTMP", "Belum tersedia")
-            SettingsTextItem("Encoder Settings", "H.264 & HEVC & AVI — belum tersedia")
-            SettingsTextItem("RTMP/SRT Settings Manager", "Pengelolaan URL push dan stream key belum tersedia")
+            SettingsTextItem("Format RTSP", "H.264 + AAC — server belum tersedia")
+            SettingsTextItem("Format SRT", "H.264 + AAC — server belum tersedia")
+            SettingsTextItem("Format FLV", "H.264 + AAC — server belum tersedia")
+            SettingsTextItem("Format RTMP", "H.264 + AAC — server belum tersedia")
+            SettingsTextItem("HEVC/AV1 melalui RTMP", "Belum tersedia")
+            SettingsTextItem("Pengaturan encoder", "H.264 & HEVC & AVI — belum tersedia")
+            SettingsTextItem("Pengelola pengaturan RTMP/SRT", "Pengelolaan URL push dan stream key belum tersedia")
             SettingsSwitchItem("UPnP", false, {}, "Port forwarding otomatis belum tersedia.", enabled = false)
-            SettingsTextItem("Hostname", "Belum tersedia")
-            SettingsTextItem("Title", appTitle)
-            SettingsTextItem("HTTP Port", "8081 — belum digunakan")
-            SettingsTextItem("RTSP Port", "8554 — belum digunakan")
-            SettingsTextItem("User", "admin — autentikasi server belum tersedia")
-            SettingsTextItem("Password", "Belum tersedia")
-            SettingsTextItem("Mail Settings", "Belum tersedia")
-            SettingsTextItem("FTP Settings", "Belum tersedia")
-            SettingsTextItem("IP Camera Bridge", "Streaming MJPEG dan virtual microphone belum tersedia")
+            SettingsTextItem("Nama host", "Belum tersedia")
+            SettingsTextItem("Judul", appTitle)
+            SettingsTextItem("Port HTTP", "8081 — belum digunakan")
+            SettingsTextItem("Port RTSP", "8554 — belum digunakan")
+            SettingsTextItem("Pengguna", "admin — autentikasi server belum tersedia")
+            SettingsTextItem("Kata sandi", "Belum tersedia")
+            SettingsTextItem("Pengaturan surel", "Belum tersedia")
+            SettingsTextItem("Pengaturan FTP", "Belum tersedia")
+            SettingsTextItem("Penghubung Kamera IP", "Streaming MJPEG dan virtual microphone belum tersedia")
             SettingsTextItem("Kebijakan Privasi", "Izin kamera digunakan untuk mengakses perangkat USB Camera.")
             Spacer(Modifier.height(12.dp))
             Text("RANAH USB CAMERA", Modifier.fillMaxWidth().padding(20.dp),

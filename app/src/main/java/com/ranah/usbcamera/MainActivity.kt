@@ -14,7 +14,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -351,59 +354,160 @@ fun RanahUsbCameraApp(
             }
         }
         if (settingsExpanded) {
-            AlertDialog(
-                onDismissRequest = { settingsExpanded = false },
-                title = { Text("Pengaturan RANAH USB CAMERA") },
-                text = {
-                    Column(Modifier.fillMaxWidth().heightIn(max = 520.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("General Settings", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text("Custom App Title")
-                        OutlinedTextField(value = appTitle, onValueChange = { appTitle = it },
-                            singleLine = true, modifier = Modifier.fillMaxWidth())
-                        Divider()
-                        Text("Video View Aspect Ratio", fontWeight = FontWeight.SemiBold)
-                        listOf("Default", "16:9", "4:3", "1:1", "21:9", "9:16", "3:4", "9:21").forEach { ratio ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = aspectRatio == ratio, onClick = { aspectRatio = ratio })
-                                Text(ratio)
-                            }
-                        }
-                        Divider()
-                        Text("Tampilan layar", fontWeight = FontWeight.SemiBold)
-                        listOf("Default", "Fit (Crop)", "Fit (Stretch)").forEach { mode ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = displayMode == mode, onClick = { displayMode = mode })
-                                Text(mode)
-                            }
-                        }
-                        Divider()
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = showOverlay, onCheckedChange = { showOverlay = it })
-                            Text("Display Video Overlay on UI")
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = showAudioIndicator, onCheckedChange = { showAudioIndicator = it })
-                            Text("Display Audio Indicator")
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = showFps, onCheckedChange = { showFps = it })
-                            Text("Display FPS & Format")
-                        }
-                        Text("FPS aktif: $fps", color = Color(0xFF55C5FF))
-                        Text("Format / resolusi: $status", fontSize = 12.sp, color = Color.LightGray)
-                        Divider()
-                        Text("FITUR LANJUTAN", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text("High Performance Render — belum didukung API UVC saat ini", fontSize = 12.sp, color = Color.Gray)
-                        Text("Loop Recording — menunggu mesin perekam video", fontSize = 12.sp, color = Color.Gray)
-                        Text("SD Card / USB Disk — aktif setelah perekaman tersedia", fontSize = 12.sp, color = Color.Gray)
-                        Text("VR / Cardboard View — belum tersedia pada preview saat ini", fontSize = 12.sp, color = Color.Gray)
-                        Text("Status USB: $status", fontSize = 12.sp, color = Color.LightGray)
-                    }
-                },
-                confirmButton = { TextButton(onClick = { prefs.edit().putString("app_title", appTitle).apply(); settingsExpanded = false }) { Text("SELESAI") } }
+            SettingsPage(
+                appTitle = appTitle,
+                onAppTitleChange = { appTitle = it },
+                aspectRatio = aspectRatio,
+                onAspectRatioChange = { aspectRatio = it },
+                displayMode = displayMode,
+                onDisplayModeChange = { displayMode = it },
+                showOverlay = showOverlay,
+                onShowOverlayChange = { showOverlay = it },
+                showAudioIndicator = showAudioIndicator,
+                onShowAudioIndicatorChange = { showAudioIndicator = it },
+                showFps = showFps,
+                onShowFpsChange = { showFps = it },
+                fps = fps,
+                status = status,
+                onBack = {
+                    prefs.edit().putString("app_title", appTitle).apply()
+                    settingsExpanded = false
+                }
             )
         }
+    }
+}
+
+@Composable
+private fun SettingsPage(
+    appTitle: String,
+    onAppTitleChange: (String) -> Unit,
+    aspectRatio: String,
+    onAspectRatioChange: (String) -> Unit,
+    displayMode: String,
+    onDisplayModeChange: (String) -> Unit,
+    showOverlay: Boolean,
+    onShowOverlayChange: (Boolean) -> Unit,
+    showAudioIndicator: Boolean,
+    onShowAudioIndicatorChange: (Boolean) -> Unit,
+    showFps: Boolean,
+    onShowFpsChange: (Boolean) -> Unit,
+    fps: String,
+    status: String,
+    onBack: () -> Unit
+) {
+    var aspectDialog by remember { mutableStateOf(false) }
+    val ratios = listOf("Default", "16:9", "4:3", "1:1", "Fit(Crop)", "Fit(Stretch)", "21:9", "9:16", "3:4", "9:21")
+    Column(Modifier.fillMaxSize().background(Color(0xFF303030))) {
+        Row(
+            Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF4053B5)).padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) {
+                Text("‹", color = Color.White, fontSize = 36.sp)
+            }
+            Spacer(Modifier.width(22.dp))
+            Text("Settings", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Medium)
+        }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 18.dp)
+        ) {
+            SettingsSectionTitle("General Settings")
+            SettingsTextItem("Custom App Title", appTitle.ifBlank { "RANAH USB CAMERA" }) {
+                OutlinedTextField(
+                    value = appTitle, onValueChange = onAppTitleChange, singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)
+                )
+            }
+            SettingsTextItem("Video View Aspect Ratio", when (aspectRatio) {
+                "Default" -> "Default (recommend)"
+                else -> aspectRatio
+            }, onClick = { aspectDialog = true })
+            SettingsSectionTitle("Video View Settings")
+            SettingsTextItem("Display Mode", displayMode, onClick = {
+                onDisplayModeChange(when (displayMode) {
+                    "Default" -> "Fit (Crop)"
+                    "Fit (Crop)" -> "Fit (Stretch)"
+                    else -> "Default"
+                })
+            })
+            SettingsSwitchItem("Display Video Overlay on UI", showOverlay, onShowOverlayChange)
+            SettingsSwitchItem("Display Audio Indicator", showAudioIndicator, onShowAudioIndicatorChange)
+            SettingsSwitchItem("Display FPS & Format", showFps, onShowFpsChange)
+            SettingsTextItem("Current FPS", fps)
+            SettingsTextItem("USB Camera Status", status)
+            SettingsSectionTitle("Advanced Settings")
+            SettingsTextItem("High Performance Render", "Belum tersedia pada engine preview saat ini")
+            SettingsTextItem("Loop Recording", "Mesin perekam video belum tersedia")
+            SettingsTextItem("Save to SD Card / USB Disk", "Penyimpanan eksternal tersedia setelah fitur recording dibuat")
+            SettingsTextItem("VR / Cardboard View", "Belum tersedia pada preview saat ini")
+        }
+    }
+    if (aspectDialog) {
+        AlertDialog(
+            onDismissRequest = { aspectDialog = false },
+            containerColor = Color(0xFF424242),
+            title = { Text("Video View Aspect Ratio", color = Color.White) },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                    ratios.forEach { ratio ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable {
+                                if (ratio == "Fit(Crop)" || ratio == "Fit(Stretch)") {
+                                    onDisplayModeChange(ratio.replace("Fit", "Fit "))
+                                } else onAspectRatioChange(ratio)
+                                aspectDialog = false
+                            }.padding(horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = if (ratio.startsWith("Fit")) displayMode == ratio.replace("Fit", "Fit ") else aspectRatio == ratio,
+                                onClick = {
+                                    if (ratio.startsWith("Fit")) onDisplayModeChange(ratio.replace("Fit", "Fit "))
+                                    else onAspectRatioChange(ratio)
+                                    aspectDialog = false
+                                }
+                            )
+                            Spacer(Modifier.width(14.dp))
+                            Text(if (ratio == "Default") "Default (recommend)" else ratio, color = Color.White, fontSize = 17.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { aspectDialog = false }) { Text("BATAL", color = Color(0xFFFF4081)) } }
+        )
+    }
+}
+
+@Composable
+private fun SettingsSectionTitle(title: String) {
+    Text(title, Modifier.fillMaxWidth().padding(start = 20.dp, top = 24.dp, bottom = 12.dp),
+        color = Color(0xFFFF4081), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+}
+
+@Composable
+private fun SettingsTextItem(title: String, summary: String? = null, onClick: (() -> Unit)? = null) {
+    Column(
+        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
+            .padding(horizontal = 20.dp, vertical = 15.dp)
+    ) {
+        Text(title, color = Color.White, fontSize = 16.sp)
+        if (!summary.isNullOrBlank()) {
+            Spacer(Modifier.height(4.dp))
+            Text(summary, color = Color.LightGray, fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+private fun SettingsSwitchItem(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(title, color = Color.White, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 

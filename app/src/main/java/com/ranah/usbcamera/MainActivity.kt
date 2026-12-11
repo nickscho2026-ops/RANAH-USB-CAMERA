@@ -683,8 +683,8 @@ private fun SettingsPage(
             SettingsSwitchItem("Tampilkan FPS dan Format", showFps, onShowFpsChange, "Saat ini menampilkan FPS; format video akan menyusul.")
             SettingsSwitchItem("Batas Ukuran Berkas 4 GB", false, {}, "Pemisahan berkas rekaman belum tersedia.", enabled = false)
             SettingsTextItem("Perekaman Berulang", "Perekaman berulang belum tersedia.")
-            SettingsTextItem("Simpan ke Kartu SD/USB", "Pemilihan penyimpanan tersedia setelah fitur recording dibuat.")
-            SettingsTextItem("Lokasi Penyimpanan Kartu SD/USB", "Belum tersedia")
+            SettingsTextItem("Lokasi Simpan Rekaman", "Android 10 ke atas: Galeri > Movies > RANAH USB CAMERA.")
+            SettingsTextItem("Penyimpanan SD Card/USB Eksternal", "Belum tersedia; rekaman saat ini disimpan ke penyimpanan internal/MediaStore.")
 
             SettingsSectionTitle("Pengaturan Audio")
             SettingsSwitchItem("Aktifkan Mikrofon", false, {}, "Input mikrofon eksternal belum diaktifkan.", enabled = false)

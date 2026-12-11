@@ -44,3 +44,5 @@ jobs:
 # Rebuild after adding the visible fullscreen toggle.
 
 # Rebuild after moving fullscreen control into the monitor.
+
+# Rebuild after registering USB attach handling.

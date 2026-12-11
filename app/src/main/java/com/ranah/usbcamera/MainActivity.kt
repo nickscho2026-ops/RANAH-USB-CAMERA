@@ -271,6 +271,15 @@ fun RanahUsbCameraApp(
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)) {
+                if (isFullscreen) {
+                    TextButton(
+                        onClick = onToggleFullscreen,
+                        modifier = Modifier.align(Alignment.TopStart).padding(12.dp),
+                        colors = ButtonDefaults.textButtonColors(contentColor = Color.White)
+                    ) {
+                        Text("‹  KEMBALI", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
                 AndroidView(
                     modifier = Modifier.fillMaxSize().graphicsLayer {
                         scaleX = when (displayMode) { "Stretch" -> 1.35f; "Fit" -> 1f; else -> 1.24f }

@@ -251,115 +251,108 @@ fun RanahUsbCameraApp(
     var menuExpanded by remember { mutableStateOf(false) }
     var settingsExpanded by remember { mutableStateOf(false) }
     var displayMode by remember { mutableStateOf("Fill") }
+    var aspectRatio by remember { mutableStateOf("Default") }
     var showFps by remember { mutableStateOf(true) }
+    var showOverlay by remember { mutableStateOf(true) }
+    var appTitle by remember { mutableStateOf("RANAH USB CAMERA") }
     val cameraIsOpen = status.contains("Kamera terbuka", ignoreCase = true) || ((fps.toIntOrNull() ?: 0) > 0)
-    val blue = Color(0xFF4054B2)
     MaterialTheme(colorScheme = darkColorScheme()) {
-        Column(Modifier.fillMaxSize().background(Color.Black)) {
-            Box(Modifier.weight(1f).fillMaxWidth().background(Color.Black)) {
-                AndroidView(
-                    modifier = Modifier.fillMaxSize().graphicsLayer {
-                        scaleX = when (displayMode) { "Stretch" -> 1.35f; "Fit" -> 1f; else -> 1.24f }
-                        scaleY = when (displayMode) { "Stretch" -> 1f; "Fit" -> 1f; else -> 1.18f }
-                    },
-                    factory = { context ->
-                        AspectRatioSurfaceView(context).also {
-                            it.setAspectRatio(16, 9)
-                            onSurfaceReady(it)
+        Box(Modifier.fillMaxSize().background(Color.Black)) {
+            AndroidView(
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    scaleX = when (displayMode) { "Stretch" -> 1.35f; "Fit" -> 1f; else -> 1.24f }
+                    scaleY = when (displayMode) { "Stretch" -> 1f; "Fit" -> 1f; else -> 1.18f }
+                },
+                factory = { context ->
+                    AspectRatioSurfaceView(context).also {
+                        when (aspectRatio) {
+                            "16:9" -> it.setAspectRatio(16, 9)
+                            "4:3" -> it.setAspectRatio(4, 3)
+                            "1:1" -> it.setAspectRatio(1, 1)
+                            else -> it.setAspectRatio(16, 9)
                         }
-                    },
-                    update = onSurfaceReady
-                )
-                // Transparent foreground title and settings gear.
-                if (!isFullscreen) {
-                    Row(
-                        modifier = Modifier.align(Alignment.TopStart)
-                            .fillMaxWidth()
-                            .windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(start = 16.dp, end = 12.dp, top = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            "RANAH USB CAMERA",
-                            color = Color.White.copy(alpha = 0.82f),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Box {
-                            TextButton(
-                                onClick = { menuExpanded = true },
-                                contentPadding = PaddingValues(6.dp)
-                            ) {
-                                Text("⚙", color = Color.White.copy(alpha = 0.9f), fontSize = 32.sp)
-                            }
-                            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                                DropdownMenuItem(text = { Text("Settings") }, onClick = {
-                                    menuExpanded = false
-                                    settingsExpanded = true
-                                })
-                                DropdownMenuItem(text = { Text("Enter fullscreen monitor") }, onClick = {
-                                    menuExpanded = false
-                                    onToggleFullscreen()
-                                })
-                            }
-                        }
+                        onSurfaceReady(it)
                     }
-                }
-                // Overlay controls are deliberately declared AFTER AndroidView.
-                if (isFullscreen) {
-                    Surface(
-                        modifier = Modifier.align(Alignment.TopStart).padding(14.dp),
-                        color = Color(0xCC202A44),
-                        shape = RoundedCornerShape(24.dp),
-                        tonalElevation = 6.dp
-                    ) {
-                        TextButton(
-                            onClick = onToggleFullscreen,
-                            colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp)
-                        ) {
-                            Text("‹  KEMBALI", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        }
+                },
+                update = { view ->
+                    when (aspectRatio) {
+                        "16:9" -> view.setAspectRatio(16, 9)
+                        "4:3" -> view.setAspectRatio(4, 3)
+                        "1:1" -> view.setAspectRatio(1, 1)
+                        else -> view.setAspectRatio(16, 9)
                     }
+                    onSurfaceReady(view)
                 }
-                if (!cameraIsOpen && (status.contains("belum terdeteksi") || status.contains("Hubungkan") || status.contains("menunggu"))) {
-                    Column(
-                        Modifier.align(Alignment.Center).padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text("▣", color = Color(0xFFB7B7B7), fontSize = 64.sp)
-                        Text("Hubungkan USB Webcam / HDMI Capture", color = Color.White, fontSize = 17.sp)
-                        Text(status, color = Color.LightGray, fontSize = 13.sp)
-                        Button(onClick = onConnectUsb) { Text("CONNECT USB CAMERA") }
-                    }
-                }
+            )
+            if (showOverlay) {
                 Row(
-                    Modifier.align(Alignment.BottomEnd).padding(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.align(Alignment.TopStart).fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.statusBars)
+                        .padding(start = 16.dp, end = 10.dp, top = 5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    if (showFps) Text("FPS: $fps", color = Color(0xFF55C5FF), fontWeight = FontWeight.Bold)
-                    if (!isFullscreen) {
-                        TextButton(onClick = onToggleFullscreen) { Text("FULL SCREEN", color = Color.White) }
+                    Text(appTitle, color = Color.White.copy(alpha = 0.78f),
+                        fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Box {
+                        IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(56.dp)) {
+                            Text("⚙", color = Color.White.copy(alpha = 0.92f), fontSize = 34.sp)
+                        }
+                        DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                            DropdownMenuItem(text = { Text("Settings") }, onClick = {
+                                menuExpanded = false; settingsExpanded = true
+                            })
+                            DropdownMenuItem(text = { Text(if (isFullscreen) "Keluar fullscreen" else "Full screen") }, onClick = {
+                                menuExpanded = false; onToggleFullscreen()
+                            })
+                        }
                     }
                 }
+            } else {
+                Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(8.dp)) {
+                    IconButton(onClick = { settingsExpanded = true }, modifier = Modifier.size(56.dp)) {
+                        Text("⚙", color = Color.White, fontSize = 34.sp)
+                    }
+                }
+            }
+            if (!cameraIsOpen && (status.contains("belum terdeteksi") || status.contains("Hubungkan") || status.contains("menunggu"))) {
+                Column(Modifier.align(Alignment.Center).padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("▣", color = Color(0xFFB7B7B7), fontSize = 64.sp)
+                    Text("Hubungkan USB Webcam / HDMI Capture", color = Color.White, fontSize = 17.sp)
+                    Text(status, color = Color.LightGray, fontSize = 13.sp)
+                    Button(onClick = onConnectUsb) { Text("CONNECT USB CAMERA") }
+                }
+            }
+            if (showFps) {
+                Text("FPS: $fps", Modifier.align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(end = 18.dp, bottom = 14.dp),
+                    color = Color(0xFF55C5FF), fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
         }
         if (settingsExpanded) {
             AlertDialog(
                 onDismissRequest = { settingsExpanded = false },
-                title = { Text("Settings") },
+                title = { Text("Pengaturan RANAH USB CAMERA") },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Tampilkan FPS")
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = showFps, onCheckedChange = { showFps = it })
-                            Text(if (showFps) "FPS ditampilkan" else "FPS disembunyikan")
+                    Column(Modifier.fillMaxWidth().heightIn(max = 520.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("General Settings", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        Text("Nama aplikasi")
+                        OutlinedTextField(value = appTitle, onValueChange = { appTitle = it },
+                            singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Divider()
+                        Text("Video View Aspect Ratio", fontWeight = FontWeight.SemiBold)
+                        listOf("Default", "16:9", "4:3", "1:1").forEach { ratio ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                RadioButton(selected = aspectRatio == ratio, onClick = { aspectRatio = ratio })
+                                Text(ratio)
+                            }
                         }
                         Divider()
-                        Text("Tampilan layar kamera")
+                        Text("Tampilan layar", fontWeight = FontWeight.SemiBold)
                         listOf("Fit", "Fill", "Stretch").forEach { mode ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(selected = displayMode == mode, onClick = { displayMode = mode })
@@ -367,13 +360,19 @@ fun RanahUsbCameraApp(
                             }
                         }
                         Divider()
-                        Text("FPS aktif: $fps")
-                        Text("Status USB: $status", fontSize = 12.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = showOverlay, onCheckedChange = { showOverlay = it })
+                            Text("Tampilkan judul dan tombol gear")
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = showFps, onCheckedChange = { showFps = it })
+                            Text("Display FPS")
+                        }
+                        Text("FPS aktif: $fps", color = Color(0xFF55C5FF))
+                        Text("Status USB: $status", fontSize = 12.sp, color = Color.LightGray)
                     }
                 },
-                confirmButton = {
-                    TextButton(onClick = { settingsExpanded = false }) { Text("SELESAI") }
-                }
+                confirmButton = { TextButton(onClick = { settingsExpanded = false }) { Text("SELESAI") } }
             )
         }
     }

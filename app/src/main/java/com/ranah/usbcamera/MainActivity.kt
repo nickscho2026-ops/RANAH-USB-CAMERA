@@ -1,6 +1,14 @@
 package com.ranah.usbcamera
 
 import android.Manifest
+import android.app.PictureInPictureParams
+import android.content.pm.ActivityInfo
+import android.os.Build
+import android.os.Environment
+import android.util.Rational
+import android.widget.Toast
+import com.herohan.uvcapp.VideoCapture
+import java.io.File
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.hardware.usb.UsbDevice
@@ -42,6 +50,11 @@ import com.serenegiant.utils.UVCUtils
 
 class MainActivity : ComponentActivity() {
     private var immersive = false
+    private val forceLandscapeEnabled = mutableStateOf(false)
+    private val pipEnabled = mutableStateOf(true)
+    private val autoPipEnabled = mutableStateOf(false)
+    private val fullscreenOnLaunch = mutableStateOf(false)
+    private val recordingActive = mutableStateOf(false)
     private var cameraHelper: CameraHelper? = null
     private var previewSurface: AspectRatioSurfaceView? = null
     private val cameraStatus = mutableStateOf("Hubungkan HDMI Capture melalui OTG")
@@ -97,6 +110,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         UVCUtils.init(application)
+        val settings = getSharedPreferences("ranah_settings", MODE_PRIVATE)
+        forceLandscapeEnabled.value = settings.getBoolean("force_landscape", false)
+        pipEnabled.value = settings.getBoolean("pip_enabled", true)
+        autoPipEnabled.value = settings.getBoolean("pip_auto", false)
+        fullscreenOnLaunch.value = settings.getBoolean("fullscreen_on_launch", false)
+        if (forceLandscapeEnabled.value) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        immersive = fullscreenOnLaunch.value
         window.statusBarColor = android.graphics.Color.BLACK
         window.navigationBarColor = android.graphics.Color.BLACK
         setContent {
@@ -106,9 +126,21 @@ class MainActivity : ComponentActivity() {
                 fps = cameraFps.value,
                 onToggleFullscreen = { toggleFullscreen() },
                 onConnectUsb = { connectUsbCamera() },
-                onSurfaceReady = { view -> attachPreviewSurface(view) }
+                onSurfaceReady = { view -> attachPreviewSurface(view) },
+                forceLandscape = forceLandscapeEnabled.value,
+                onForceLandscapeChange = { setForceLandscape(it) },
+                pipEnabled = pipEnabled.value,
+                onPipEnabledChange = { setPipEnabled(it) },
+                autoPipEnabled = autoPipEnabled.value,
+                onAutoPipEnabledChange = { setAutoPipEnabled(it) },
+                fullscreenOnLaunch = fullscreenOnLaunch.value,
+                onFullscreenOnLaunchChange = { setFullscreenOnLaunch(it) },
+                isRecording = recordingActive.value,
+                onToggleRecording = { toggleRecording() },
+                onEnterPip = { enterPipMode() }
             )
         }
+        if (immersive) window.decorView.post { enableImmersiveFullscreen() }
         requestMediaPermissionsIfNeeded()
     }
 
@@ -126,11 +158,110 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        stopFpsCounter()
-        cameraHelper?.release()
-        cameraHelper = null
-        previewSurface = null
+        if (!isInPictureInPictureMode) {
+            if (cameraHelper?.isRecording == true) cameraHelper?.stopRecording()
+            recordingActive.value = false
+            stopFpsCounter()
+            cameraHelper?.release()
+            cameraHelper = null
+            previewSurface = null
+        }
         super.onStop()
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (pipEnabled.value && autoPipEnabled.value) enterPipMode()
+    }
+
+    private fun setForceLandscape(enabled: Boolean) {
+        forceLandscapeEnabled.value = enabled
+        getSharedPreferences("ranah_settings", MODE_PRIVATE).edit()
+            .putBoolean("force_landscape", enabled).apply()
+        requestedOrientation = if (enabled) ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            else ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+    }
+
+    private fun setPipEnabled(enabled: Boolean) {
+        pipEnabled.value = enabled
+        getSharedPreferences("ranah_settings", MODE_PRIVATE).edit()
+            .putBoolean("pip_enabled", enabled).apply()
+        if (!enabled && autoPipEnabled.value) setAutoPipEnabled(false)
+    }
+
+    private fun setAutoPipEnabled(enabled: Boolean) {
+        autoPipEnabled.value = enabled
+        getSharedPreferences("ranah_settings", MODE_PRIVATE).edit()
+            .putBoolean("pip_auto", enabled).apply()
+    }
+
+    private fun setFullscreenOnLaunch(enabled: Boolean) {
+        fullscreenOnLaunch.value = enabled
+        getSharedPreferences("ranah_settings", MODE_PRIVATE).edit()
+            .putBoolean("fullscreen_on_launch", enabled).apply()
+    }
+
+    private fun enterPipMode() {
+        if (!pipEnabled.value) {
+            Toast.makeText(this, "Aktifkan PIP terlebih dahulu di Pengaturan.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
+                val params = PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(16, 9))
+                    .build()
+                enterPictureInPictureMode(params)
+            } catch (e: Exception) {
+                Toast.makeText(this, "PIP tidak dapat dibuka: ${e.message ?: "fitur tidak tersedia"}", Toast.LENGTH_LONG).show()
+            }
+        } else {
+            Toast.makeText(this, "PIP memerlukan Android 8.0 atau lebih baru.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun toggleRecording() {
+        val helper = cameraHelper
+        if (helper == null || !helper.isCameraOpened) {
+            Toast.makeText(this, "Hubungkan kamera USB terlebih dahulu.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (helper.isRecording) {
+            helper.stopRecording()
+            Toast.makeText(this, "Mengakhiri rekaman…", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val directory = getExternalFilesDir(Environment.DIRECTORY_MOVIES)
+        if (directory == null) {
+            Toast.makeText(this, "Penyimpanan video tidak tersedia.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!directory.exists()) directory.mkdirs()
+        val outputFile = File(directory, "RANAH_${System.currentTimeMillis()}.mp4")
+        val outputOptions = VideoCapture.OutputFileOptions.Builder(outputFile).build()
+        helper.startRecording(outputOptions, object : VideoCapture.OnVideoCaptureCallback {
+            override fun onStart() {
+                runOnUiThread {
+                    recordingActive.value = true
+                    Toast.makeText(this@MainActivity, "Perekaman dimulai.", Toast.LENGTH_SHORT).show()
+                }
+            }
+
+            override fun onVideoSaved(outputFileResults: VideoCapture.OutputFileResults) {
+                runOnUiThread {
+                    recordingActive.value = false
+                    Toast.makeText(this@MainActivity,
+                        "Video tersimpan di folder Movies aplikasi RANAH.", Toast.LENGTH_LONG).show()
+                }
+            }
+
+            override fun onError(videoCaptureError: Int, message: String, cause: Throwable?) {
+                runOnUiThread {
+                    recordingActive.value = false
+                    Toast.makeText(this@MainActivity, "Gagal merekam: $message", Toast.LENGTH_LONG).show()
+                }
+            }
+        })
     }
 
     private fun connectUsbCamera() {
@@ -226,7 +357,18 @@ class MainActivity : ComponentActivity() {
                 fps = cameraFps.value,
                 onToggleFullscreen = { toggleFullscreen() },
                 onConnectUsb = { connectUsbCamera() },
-                onSurfaceReady = { view -> attachPreviewSurface(view) }
+                onSurfaceReady = { view -> attachPreviewSurface(view) },
+                forceLandscape = forceLandscapeEnabled.value,
+                onForceLandscapeChange = { setForceLandscape(it) },
+                pipEnabled = pipEnabled.value,
+                onPipEnabledChange = { setPipEnabled(it) },
+                autoPipEnabled = autoPipEnabled.value,
+                onAutoPipEnabledChange = { setAutoPipEnabled(it) },
+                fullscreenOnLaunch = fullscreenOnLaunch.value,
+                onFullscreenOnLaunchChange = { setFullscreenOnLaunch(it) },
+                isRecording = recordingActive.value,
+                onToggleRecording = { toggleRecording() },
+                onEnterPip = { enterPipMode() }
             )
         }
     }
@@ -251,7 +393,18 @@ fun RanahUsbCameraApp(
     fps: String,
     onToggleFullscreen: () -> Unit,
     onConnectUsb: () -> Unit,
-    onSurfaceReady: (AspectRatioSurfaceView) -> Unit
+    onSurfaceReady: (AspectRatioSurfaceView) -> Unit,
+    forceLandscape: Boolean,
+    onForceLandscapeChange: (Boolean) -> Unit,
+    pipEnabled: Boolean,
+    onPipEnabledChange: (Boolean) -> Unit,
+    autoPipEnabled: Boolean,
+    onAutoPipEnabledChange: (Boolean) -> Unit,
+    fullscreenOnLaunch: Boolean,
+    onFullscreenOnLaunchChange: (Boolean) -> Unit,
+    isRecording: Boolean,
+    onToggleRecording: () -> Unit,
+    onEnterPip: () -> Unit
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var settingsExpanded by remember { mutableStateOf(false) }
@@ -315,11 +468,14 @@ fun RanahUsbCameraApp(
                             Text("⚙", color = Color.White.copy(alpha = 0.92f), fontSize = 34.sp)
                         }
                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                            DropdownMenuItem(text = { Text("Settings") }, onClick = {
+                            DropdownMenuItem(text = { Text("Pengaturan") }, onClick = {
                                 menuExpanded = false; settingsExpanded = true
                             })
-                            DropdownMenuItem(text = { Text(if (isFullscreen) "Keluar fullscreen" else "Full screen") }, onClick = {
+                            DropdownMenuItem(text = { Text(if (isFullscreen) "Keluar layar penuh" else "Layar penuh") }, onClick = {
                                 menuExpanded = false; onToggleFullscreen()
+                            })
+                            DropdownMenuItem(text = { Text("Jendela mengambang (PIP)") }, onClick = {
+                                menuExpanded = false; onEnterPip()
                             })
                         }
                     }
@@ -353,6 +509,15 @@ fun RanahUsbCameraApp(
                     .padding(end = 18.dp, bottom = 14.dp),
                     color = Color(0xFF55C5FF), fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
+            Button(
+                onClick = onToggleRecording,
+                enabled = cameraIsOpen || isRecording,
+                modifier = Modifier.align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(bottom = 10.dp)
+            ) {
+                Text(if (isRecording) "HENTIKAN REKAM" else "MULAI REKAM")
+            }
         }
         if (settingsExpanded) {
             SettingsPage(
@@ -370,6 +535,15 @@ fun RanahUsbCameraApp(
                 onShowFpsChange = { showFps = it },
                 fps = fps,
                 status = status,
+                forceLandscape = forceLandscape,
+                onForceLandscapeChange = onForceLandscapeChange,
+                pipEnabled = pipEnabled,
+                onPipEnabledChange = onPipEnabledChange,
+                autoPipEnabled = autoPipEnabled,
+                onAutoPipEnabledChange = onAutoPipEnabledChange,
+                fullscreenOnLaunch = fullscreenOnLaunch,
+                onFullscreenOnLaunchChange = onFullscreenOnLaunchChange,
+                onEnterPip = onEnterPip,
                 onBack = {
                     prefs.edit().putString("app_title", appTitle).apply()
                     settingsExpanded = false
@@ -395,6 +569,15 @@ private fun SettingsPage(
     onShowFpsChange: (Boolean) -> Unit,
     fps: String,
     status: String,
+    forceLandscape: Boolean,
+    onForceLandscapeChange: (Boolean) -> Unit,
+    pipEnabled: Boolean,
+    onPipEnabledChange: (Boolean) -> Unit,
+    autoPipEnabled: Boolean,
+    onAutoPipEnabledChange: (Boolean) -> Unit,
+    fullscreenOnLaunch: Boolean,
+    onFullscreenOnLaunchChange: (Boolean) -> Unit,
+    onEnterPip: () -> Unit,
     onBack: () -> Unit
 ) {
     var aspectDialog by remember { mutableStateOf(false) }
@@ -423,10 +606,16 @@ private fun SettingsPage(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)
         ) {
             SettingsSectionTitle("Pengaturan Umum")
-            SettingsSwitchItem("Paksa Tampilan Mendatar", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Gunakan Jendela Mengambang (PIP)", false, {}, "Picture-in-Picture belum diaktifkan.", enabled = false)
-            SettingsSwitchItem("Buka PIP Setelah Aplikasi Dibuka", false, {}, "Memerlukan dukungan Picture-in-Picture.", enabled = false)
-            SettingsSwitchItem("Layar Penuh Saat Aplikasi Dibuka", false, {}, "Pengaturan fullscreen otomatis belum tersedia.", enabled = false)
+            SettingsSwitchItem("Paksa Tampilan Mendatar", forceLandscape, onForceLandscapeChange,
+                "Aplikasi akan terkunci dalam posisi mendatar.")
+            SettingsSwitchItem("Aktifkan Jendela Mengambang (PIP)", pipEnabled, onPipEnabledChange,
+                "Memerlukan Android 8.0 atau lebih baru.")
+            SettingsSwitchItem("Masuk PIP Otomatis Saat Keluar Aplikasi", autoPipEnabled,
+                onAutoPipEnabledChange, "Aktifkan PIP terlebih dahulu.", enabled = pipEnabled)
+            SettingsTextItem("Buka Jendela Mengambang Sekarang",
+                "Tampilkan pratinjau kecil di atas aplikasi lain.", onClick = onEnterPip)
+            SettingsSwitchItem("Layar Penuh Saat Aplikasi Dibuka", fullscreenOnLaunch, onFullscreenOnLaunchChange,
+                "Berlaku saat aplikasi dibuka kembali.")
             SettingsSwitchItem("Tampilkan Video di Layar Kunci", false, {}, unavailable, enabled = false)
             SettingsSwitchItem("Nyalakan Layar Setelah Terhubung", false, {}, unavailable, enabled = false)
             SettingsSwitchItem("Aktifkan Deteksi Gerakan Setelah Terhubung", false, {}, "Deteksi gerakan belum tersedia.", enabled = false)

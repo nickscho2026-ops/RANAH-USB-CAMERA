@@ -243,7 +243,7 @@ fun RanahUsbCameraApp(
     var menuExpanded by remember { mutableStateOf(false) }
     var settingsExpanded by remember { mutableStateOf(false) }
     var displayMode by remember { mutableStateOf("Fill") }
-    val cameraIsOpen = status.startsWith("Kamera terbuka")
+    val cameraIsOpen = status.contains("Kamera terbuka", ignoreCase = true) || ((fps.toIntOrNull() ?: 0) > 0)
     val blue = Color(0xFF4054B2)
     MaterialTheme(colorScheme = darkColorScheme()) {
         Column(Modifier.fillMaxSize().background(Color.Black)) {

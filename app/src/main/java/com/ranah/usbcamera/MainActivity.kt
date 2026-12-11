@@ -451,21 +451,24 @@ fun RanahUsbCameraApp(
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
     var settingsExpanded by remember { mutableStateOf(false) }
-    var displayMode by remember { mutableStateOf("Default") }
-    var aspectRatio by remember { mutableStateOf("Default") }
-    var showFps by remember { mutableStateOf(true) }
-    var showAudioIndicator by remember { mutableStateOf(true) }
-    var showOverlay by remember { mutableStateOf(true) }
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("ranah_settings", android.content.Context.MODE_PRIVATE) }
+    var displayMode by remember { mutableStateOf(prefs.getString("display_mode", "Default") ?: "Default") }
+    var aspectRatio by remember { mutableStateOf(prefs.getString("aspect_ratio", "Default") ?: "Default") }
+    var showFps by remember { mutableStateOf(prefs.getBoolean("show_fps", true)) }
+    var showAudioIndicator by remember { mutableStateOf(prefs.getBoolean("show_audio_indicator", true)) }
+    var showOverlay by remember { mutableStateOf(prefs.getBoolean("show_overlay", true)) }
     var appTitle by remember { mutableStateOf(prefs.getString("app_title", "RANAH USB CAMERA") ?: "RANAH USB CAMERA") }
     val cameraIsOpen = status.contains("Kamera terbuka", ignoreCase = true) || ((fps.toIntOrNull() ?: 0) > 0)
     MaterialTheme(colorScheme = darkColorScheme()) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize().graphicsLayer {
-                    scaleX = when (displayMode) { "Fit (Stretch)" -> 1.35f; "Default" -> 1f; else -> 1.24f }
-                    scaleY = when (displayMode) { "Fit (Stretch)" -> 1f; "Default" -> 1f; else -> 1.18f }
+                    // Avoid arbitrary non-uniform zoom that creates clipped edges.
+                    // Crop mode uses a small uniform zoom; Stretch keeps the full preview.
+                    val zoom = if (displayMode == "Fit (Crop)") 1.08f else 1f
+                    scaleX = zoom
+                    scaleY = zoom
                 },
                 factory = { context ->
                     AspectRatioSurfaceView(context).also {
@@ -569,15 +572,30 @@ fun RanahUsbCameraApp(
                 appTitle = appTitle,
                 onAppTitleChange = { appTitle = it },
                 aspectRatio = aspectRatio,
-                onAspectRatioChange = { aspectRatio = it },
+                onAspectRatioChange = {
+                    aspectRatio = it
+                    prefs.edit().putString("aspect_ratio", it).apply()
+                },
                 displayMode = displayMode,
-                onDisplayModeChange = { displayMode = it },
+                onDisplayModeChange = {
+                    displayMode = it
+                    prefs.edit().putString("display_mode", it).apply()
+                },
                 showOverlay = showOverlay,
-                onShowOverlayChange = { showOverlay = it },
+                onShowOverlayChange = {
+                    showOverlay = it
+                    prefs.edit().putBoolean("show_overlay", it).apply()
+                },
                 showAudioIndicator = showAudioIndicator,
-                onShowAudioIndicatorChange = { showAudioIndicator = it },
+                onShowAudioIndicatorChange = {
+                    showAudioIndicator = it
+                    prefs.edit().putBoolean("show_audio_indicator", it).apply()
+                },
                 showFps = showFps,
-                onShowFpsChange = { showFps = it },
+                onShowFpsChange = {
+                    showFps = it
+                    prefs.edit().putBoolean("show_fps", it).apply()
+                },
                 fps = fps,
                 status = status,
                 forceLandscape = forceLandscape,

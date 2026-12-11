@@ -251,6 +251,7 @@ fun RanahUsbCameraApp(
     var menuExpanded by remember { mutableStateOf(false) }
     var settingsExpanded by remember { mutableStateOf(false) }
     var displayMode by remember { mutableStateOf("Fill") }
+    var showFps by remember { mutableStateOf(true) }
     val cameraIsOpen = status.contains("Kamera terbuka", ignoreCase = true) || ((fps.toIntOrNull() ?: 0) > 0)
     val blue = Color(0xFF4054B2)
     MaterialTheme(colorScheme = darkColorScheme()) {
@@ -339,7 +340,7 @@ fun RanahUsbCameraApp(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("FPS: $fps", color = Color(0xFF55C5FF), fontWeight = FontWeight.Bold)
+                    if (showFps) Text("FPS: $fps", color = Color(0xFF55C5FF), fontWeight = FontWeight.Bold)
                     if (!isFullscreen) {
                         TextButton(onClick = onToggleFullscreen) { Text("FULL SCREEN", color = Color.White) }
                     }
@@ -352,7 +353,13 @@ fun RanahUsbCameraApp(
                 title = { Text("Settings") },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Pengaturan tampilan preview")
+                        Text("Tampilkan FPS")
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = showFps, onCheckedChange = { showFps = it })
+                            Text(if (showFps) "FPS ditampilkan" else "FPS disembunyikan")
+                        }
+                        Divider()
+                        Text("Tampilan layar kamera")
                         listOf("Fit", "Fill", "Stretch").forEach { mode ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(selected = displayMode == mode, onClick = { displayMode = mode })

@@ -4,7 +4,7 @@ import android.content.res.Configuration
 import android.hardware.usb.UsbDevice
 import android.os.Bundle
 import android.view.SurfaceHolder
-import com.serenegiant.widget.AspectRatioSurfaceView
+import com.serenegiant.widget.AspectRatioAspectRatioSurfaceView
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -29,7 +29,7 @@ import com.serenegiant.utils.UVCUtils
 class MainActivity : ComponentActivity() {
     private var immersive = false
     private var cameraHelper: CameraHelper? = null
-    private var previewSurface: AspectRatioSurfaceView? = null
+    private var previewSurface: AspectRatioAspectRatioSurfaceView? = null
     private val cameraStatus = mutableStateOf("Hubungkan HDMI Capture melalui OTG")
     private val cameraFps = mutableStateOf("--")
 
@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun attachPreviewSurface(view: AspectRatioSurfaceView) {
+    private fun attachPreviewSurface(view: AspectRatioAspectRatioSurfaceView) {
         if (previewSurface === view) return
         previewSurface = view
         view.holder.addCallback(object : SurfaceHolder.Callback {
@@ -176,7 +176,7 @@ fun RanahUsbCameraApp(
     fps: String,
     onToggleFullscreen: () -> Unit,
     onConnectUsb: () -> Unit,
-    onSurfaceReady: (AspectRatioSurfaceView) -> Unit
+    onSurfaceReady: (AspectRatioAspectRatioSurfaceView) -> Unit
 ) {
     val navy = Color(0xFF081426)
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -229,7 +229,7 @@ private fun MonitorCard(
     status: String,
     fps: String,
     onToggleFullscreen: () -> Unit,
-    onSurfaceReady: (SurfaceView) -> Unit
+    onSurfaceReady: (AspectRatioSurfaceView) -> Unit
 ) {
     Card(modifier, shape = RoundedCornerShape(if (fullscreen) 0.dp else 20.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFF14243A))) {
@@ -245,7 +245,7 @@ private fun MonitorCard(
             }
             AndroidView(
                 modifier = Modifier.weight(1f).fillMaxWidth().background(Color.Black, RoundedCornerShape(10.dp)),
-                factory = { context -> AspectRatioSurfaceView(context).also { it.setAspectRatio(16, 9); onSurfaceReady(it) } },
+                factory = { context -> AspectRatioAspectRatioSurfaceView(context).also { it.setAspectRatio(16, 9); onSurfaceReady(it) } },
                 update = onSurfaceReady
             )
             Text(status, color = Color.LightGray, fontSize = 11.sp, maxLines = 2)

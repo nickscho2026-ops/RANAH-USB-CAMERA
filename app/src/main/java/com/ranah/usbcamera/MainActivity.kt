@@ -293,14 +293,16 @@ private fun MonitorCard(
     onToggleFullscreen: () -> Unit,
     onSurfaceReady: (AspectRatioSurfaceView) -> Unit
 ) {
+    var showSettings by remember { mutableStateOf(false) }
+    var displayMode by remember { mutableStateOf("Fill") }
     if (fullscreen) {
         // Fullscreen monitor: preview fills the whole display; controls float above it.
         Box(modifier.fillMaxSize().background(Color.Black)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize().graphicsLayer {
-                    // Fill the remaining side margins while keeping the existing vertical crop modest.
-                    scaleX = 1.24f
-                    scaleY = 1.18f
+                    // Display scaling is user-selectable from the Settings menu.
+                    scaleX = when (displayMode) { "Stretch" -> 1.35f; "Fit" -> 1f; else -> 1.24f }
+                    scaleY = when (displayMode) { "Stretch" -> 1f; "Fit" -> 1f; else -> 1.18f }
                 },
                 factory = { context ->
                     AspectRatioSurfaceView(context).also {
@@ -319,6 +321,16 @@ private fun MonitorCard(
                 Text("MONITOR KAMERA", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("FPS: $fps", color = Color(0xFF36A8FF), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    Box {
+                        TextButton(onClick = { showSettings = true }, contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)) {
+                            Text("⚙ SETTINGS", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        }
+                        DropdownMenu(expanded = showSettings, onDismissRequest = { showSettings = false }) {
+                            DropdownMenuItem(text = { Text("Tampilan: Fit") }, onClick = { displayMode = "Fit"; showSettings = false })
+                            DropdownMenuItem(text = { Text("Tampilan: Fill") }, onClick = { displayMode = "Fill"; showSettings = false })
+                            DropdownMenuItem(text = { Text("Tampilan: Stretch") }, onClick = { displayMode = "Stretch"; showSettings = false })
+                        }
+                    }
                     OutlinedButton(
                         onClick = onToggleFullscreen,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 3.dp)

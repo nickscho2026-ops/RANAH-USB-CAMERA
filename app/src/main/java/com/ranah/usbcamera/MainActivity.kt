@@ -1,6 +1,8 @@
 package com.ranah.usbcamera
 
 import android.Manifest
+import android.content.ContentValues
+import android.provider.MediaStore
 import android.app.PictureInPictureParams
 import android.content.pm.ActivityInfo
 import android.os.Build
@@ -243,14 +245,31 @@ class MainActivity : ComponentActivity() {
             Toast.makeText(this, "Mengakhiri rekaman…", Toast.LENGTH_SHORT).show()
             return
         }
-        val directory = getExternalFilesDir(Environment.DIRECTORY_MOVIES)
-        if (directory == null) {
-            Toast.makeText(this, "Penyimpanan video tidak tersedia.", Toast.LENGTH_LONG).show()
-            return
+        val fileName = "RANAH_${System.currentTimeMillis()}.mp4"
+        val savedToGallery = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+        val outputOptions = if (savedToGallery) {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
+                put(
+                    MediaStore.MediaColumns.RELATIVE_PATH,
+                    Environment.DIRECTORY_MOVIES + "/RANAH USB CAMERA"
+                )
+            }
+            VideoCapture.OutputFileOptions.Builder(
+                contentResolver,
+                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,
+                values
+            ).build()
+        } else {
+            val directory = getExternalFilesDir(Environment.DIRECTORY_MOVIES)
+            if (directory == null) {
+                Toast.makeText(this, "Penyimpanan video tidak tersedia.", Toast.LENGTH_LONG).show()
+                return
+            }
+            if (!directory.exists()) directory.mkdirs()
+            VideoCapture.OutputFileOptions.Builder(File(directory, fileName)).build()
         }
-        if (!directory.exists()) directory.mkdirs()
-        val outputFile = File(directory, "RANAH_${System.currentTimeMillis()}.mp4")
-        val outputOptions = VideoCapture.OutputFileOptions.Builder(outputFile).build()
         helper.startRecording(outputOptions, object : VideoCapture.OnVideoCaptureCallback {
             override fun onStart() {
                 runOnUiThread {
@@ -263,7 +282,9 @@ class MainActivity : ComponentActivity() {
                 runOnUiThread {
                     recordingActive.value = false
                     Toast.makeText(this@MainActivity,
-                        "Video tersimpan di folder Movies aplikasi RANAH.", Toast.LENGTH_LONG).show()
+                        if (savedToGallery) "Video tersimpan di Galeri > Movies > RANAH USB CAMERA."
+                        else "Video tersimpan di folder Movies aplikasi RANAH.",
+                        Toast.LENGTH_LONG).show()
                 }
             }
 

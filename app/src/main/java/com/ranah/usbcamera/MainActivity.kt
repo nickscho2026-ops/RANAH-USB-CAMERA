@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.hardware.usb.UsbDevice
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.SurfaceHolder
 import com.serenegiant.widget.AspectRatioSurfaceView
 import android.view.View
@@ -27,6 +29,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.herohan.uvcapp.CameraHelper
 import com.herohan.uvcapp.ICameraHelper
 import com.serenegiant.usb.Size
+import com.serenegiant.usb.IFrameCallback
+import java.util.concurrent.atomic.AtomicInteger
 import com.serenegiant.utils.UVCUtils
 
 class MainActivity : ComponentActivity() {
@@ -35,6 +39,32 @@ class MainActivity : ComponentActivity() {
     private var previewSurface: AspectRatioSurfaceView? = null
     private val cameraStatus = mutableStateOf("Hubungkan HDMI Capture melalui OTG")
     private val cameraFps = mutableStateOf("--")
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val frameCounter = AtomicInteger(0)
+    private val fpsTicker = object : Runnable {
+        override fun run() {
+            cameraFps.value = frameCounter.getAndSet(0).toString()
+            mainHandler.postDelayed(this, 1000L)
+        }
+    }
+
+    private fun startFpsCounter() {
+        stopFpsCounter()
+        frameCounter.set(0)
+        cameraFps.value = "0"
+        cameraHelper?.setFrameCallback(
+            IFrameCallback { frameCounter.incrementAndGet() },
+            IFrameCallback.PIXEL_FORMAT_YUV420SP
+        )
+        mainHandler.postDelayed(fpsTicker, 1000L)
+    }
+
+    private fun stopFpsCounter() {
+        mainHandler.removeCallbacks(fpsTicker)
+        cameraHelper?.setFrameCallback(null, 0)
+        frameCounter.set(0)
+        cameraFps.value = "--"
+    }
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
@@ -81,6 +111,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        stopFpsCounter()
         cameraHelper?.release()
         cameraHelper = null
         previewSurface = null
@@ -129,6 +160,7 @@ class MainActivity : ComponentActivity() {
         }
         override fun onCameraOpen(device: UsbDevice) {
             cameraHelper?.startPreview()
+            startFpsCounter()
             val previewSize = cameraHelper?.previewSize
             if (previewSize != null) {
                 previewSurface?.setAspectRatio(previewSize.width, previewSize.height)
@@ -143,19 +175,21 @@ class MainActivity : ComponentActivity() {
             }
         }
         override fun onCameraClose(device: UsbDevice) {
+            stopFpsCounter()
             runOnUiThread { cameraStatus.value = "Kamera USB ditutup" }
         }
         override fun onDeviceClose(device: UsbDevice) = Unit
         override fun onDetach(device: UsbDevice) {
             runOnUiThread {
+                stopFpsCounter()
                 cameraStatus.value = "HDMI Capture terlepas"
-                cameraFps.value = "--"
             }
         }
         override fun onCancel(device: UsbDevice) {
             runOnUiThread { cameraStatus.value = "Izin USB dibatalkan" }
         }
         override fun onError(device: UsbDevice, e: com.herohan.uvcapp.CameraException) {
+            stopFpsCounter()
             runOnUiThread { cameraStatus.value = "Gagal membuka USB: ${e.message ?: "periksa perangkat"}" }
         }
     }

@@ -13,6 +13,7 @@ import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
@@ -399,6 +400,7 @@ private fun SettingsPage(
     var aspectDialog by remember { mutableStateOf(false) }
     var titleDialog by remember { mutableStateOf(false) }
     var displayDialog by remember { mutableStateOf(false) }
+    BackHandler(enabled = true) { onBack() }
     val ratios = listOf("Default", "16:9", "4:3", "1:1", "21:9", "9:16", "3:4", "9:21")
     val displayModes = listOf("Default", "Fit (Crop)", "Fit (Stretch)")
     val unavailable = "Belum didukung pada versi RANAH USB CAMERA saat ini."
@@ -407,65 +409,69 @@ private fun SettingsPage(
             Modifier.fillMaxWidth().height(64.dp).background(Color(0xFF4053B5)).padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            TextButton(onClick = onBack, contentPadding = PaddingValues(0.dp)) {
-                Text("‹", color = Color.White, fontSize = 36.sp)
+            TextButton(
+                onClick = onBack,
+                modifier = Modifier.size(56.dp),
+                contentPadding = PaddingValues(0.dp)
+            ) {
+                Text("‹", color = Color.White, fontSize = 40.sp)
             }
-            Spacer(Modifier.width(22.dp))
-            Text("Settings", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Medium)
+            Spacer(Modifier.width(12.dp))
+            Text("Pengaturan", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Medium)
         }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)
         ) {
-            SettingsSectionTitle("General Settings")
-            SettingsSwitchItem("Force Landscape", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Use build-in PIP", false, {}, "Picture-in-Picture belum diaktifkan.", enabled = false)
-            SettingsSwitchItem("Enter PIP after launched", false, {}, "Memerlukan dukungan Picture-in-Picture.", enabled = false)
-            SettingsSwitchItem("Full screen when startup", false, {}, "Pengaturan fullscreen otomatis belum tersedia.", enabled = false)
-            SettingsSwitchItem("Display Video On Lockscreen", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Wake up Screen after connected", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Turn on Motion Detection after connected", false, {}, "Deteksi gerakan belum tersedia.", enabled = false)
-            SettingsSwitchItem("Auto-record after connected", false, {}, "Fitur perekaman belum tersedia.", enabled = false)
-            SettingsTextItem("Record Delay (second)", "Belum tersedia")
-            SettingsSwitchItem("Start RTMP/SRT pushing after connected", false, {}, "Server streaming belum tersedia.", enabled = false)
-            SettingsSwitchItem("Start IP Camera Server after connected", false, {}, "IP Camera Server belum tersedia.", enabled = false)
-            SettingsSwitchItem("Start RTSP Server after connected", false, {}, "RTSP Server belum tersedia.", enabled = false)
-            SettingsSwitchItem("Start Service when system start up", false, {}, unavailable, enabled = false)
-            SettingsTextItem("Startup Delay (second)", "Belum tersedia")
-            SettingsSwitchItem("Don't open App after connected", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Start service ONLY after connected", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Exit after disconnect", false, {}, unavailable, enabled = false)
+            SettingsSectionTitle("Pengaturan Umum")
+            SettingsSwitchItem("Paksa Tampilan Mendatar", false, {}, unavailable, enabled = false)
+            SettingsSwitchItem("Gunakan Jendela Mengambang (PIP)", false, {}, "Picture-in-Picture belum diaktifkan.", enabled = false)
+            SettingsSwitchItem("Buka PIP Setelah Aplikasi Dibuka", false, {}, "Memerlukan dukungan Picture-in-Picture.", enabled = false)
+            SettingsSwitchItem("Layar Penuh Saat Aplikasi Dibuka", false, {}, "Pengaturan fullscreen otomatis belum tersedia.", enabled = false)
+            SettingsSwitchItem("Tampilkan Video di Layar Kunci", false, {}, unavailable, enabled = false)
+            SettingsSwitchItem("Nyalakan Layar Setelah Terhubung", false, {}, unavailable, enabled = false)
+            SettingsSwitchItem("Aktifkan Deteksi Gerakan Setelah Terhubung", false, {}, "Deteksi gerakan belum tersedia.", enabled = false)
+            SettingsSwitchItem("Rekam Otomatis Setelah Terhubung", false, {}, "Fitur perekaman belum tersedia.", enabled = false)
+            SettingsTextItem("Jeda Perekaman (detik)", "Belum tersedia")
+            SettingsSwitchItem("Mulai Siaran RTMP/SRT Setelah Terhubung", false, {}, "Server streaming belum tersedia.", enabled = false)
+            SettingsSwitchItem("Jalankan Server Kamera IP Setelah Terhubung", false, {}, "IP Camera Server belum tersedia.", enabled = false)
+            SettingsSwitchItem("Jalankan Server RTSP Setelah Terhubung", false, {}, "RTSP Server belum tersedia.", enabled = false)
+            SettingsSwitchItem("Jalankan Layanan Saat Ponsel Menyala", false, {}, unavailable, enabled = false)
+            SettingsTextItem("Jeda Saat Memulai (detik)", "Belum tersedia")
+            SettingsSwitchItem("Jangan Buka Aplikasi Setelah Terhubung", false, {}, unavailable, enabled = false)
+            SettingsSwitchItem("Jalankan Layanan Hanya Setelah Terhubung", false, {}, unavailable, enabled = false)
+            SettingsSwitchItem("Keluar Setelah Terputus", false, {}, unavailable, enabled = false)
 
-            SettingsSectionTitle("Physical button settings")
-            SettingsTextItem("Use WebCam's snapshot button for", "Disable — belum didukung")
-            SettingsTextItem("Use Headset's Play button for", "Disable — belum didukung")
-            SettingsTextItem("Use Headset's Previous button for", "Disable — belum didukung")
-            SettingsTextItem("Use Headset's Next button for", "Disable — belum didukung")
-            SettingsTextItem("Number of continuous shooting", "1 — pengambilan gambar beruntun belum tersedia")
-            SettingsSwitchItem("Vibration feedback", false, {}, "Belum didukung.", enabled = false)
+            SettingsSectionTitle("Pengaturan Tombol Fisik")
+            SettingsTextItem("Fungsi Tombol Foto Kamera", "Disable — belum didukung")
+            SettingsTextItem("Fungsi Tombol Putar Headset", "Disable — belum didukung")
+            SettingsTextItem("Fungsi Tombol Sebelumnya pada Headset", "Disable — belum didukung")
+            SettingsTextItem("Fungsi Tombol Berikutnya pada Headset", "Disable — belum didukung")
+            SettingsTextItem("Jumlah Foto Beruntun", "1 — pengambilan gambar beruntun belum tersedia")
+            SettingsSwitchItem("Getaran Saat Menekan Tombol", false, {}, "Belum didukung.", enabled = false)
 
-            SettingsSectionTitle("Video View Settings")
-            SettingsTextItem("Custom App Title", appTitle.ifBlank { "RANAH USB CAMERA" }, onClick = { titleDialog = true })
-            SettingsTextItem("Video View Aspect Ratio", if (aspectRatio == "Default") "Default (recommend)" else aspectRatio,
+            SettingsSectionTitle("Pengaturan Tampilan Video")
+            SettingsTextItem("Judul Aplikasi", appTitle.ifBlank { "RANAH USB CAMERA" }, onClick = { titleDialog = true })
+            SettingsTextItem("Rasio Tampilan Video", if (aspectRatio == "Default") "Bawaan (disarankan)" else aspectRatio,
                 onClick = { aspectDialog = true })
-            SettingsTextItem("Display Mode", displayMode, onClick = { displayDialog = true })
-            SettingsSwitchItem("High Performance Render", false, {}, "Memerlukan jalur render khusus; belum tersedia.", enabled = false)
-            SettingsSwitchItem("VR/Cardboard View", false, {}, "Mode VR belum tersedia.", enabled = false)
-            SettingsSwitchItem("Display Video Overlay on UI", showOverlay, onShowOverlayChange)
-            SettingsSwitchItem("Display Audio Indicator", showAudioIndicator, onShowAudioIndicatorChange)
-            SettingsSwitchItem("Display FPS & Format", showFps, onShowFpsChange, "Saat ini menampilkan FPS; format video akan menyusul.")
-            SettingsSwitchItem("4GB file size limit", false, {}, "Pemisahan berkas rekaman belum tersedia.", enabled = false)
-            SettingsTextItem("Loop Recording", "Perekaman berulang belum tersedia.")
-            SettingsTextItem("Save to SD Card/USB Disk", "Pemilihan penyimpanan tersedia setelah fitur recording dibuat.")
-            SettingsTextItem("SD Card/USB Disk storage path", "Belum tersedia")
+            SettingsTextItem("Mode Tampilan", displayMode, onClick = { displayDialog = true })
+            SettingsSwitchItem("Tampilan Performa Tinggi", false, {}, "Memerlukan jalur render khusus; belum tersedia.", enabled = false)
+            SettingsSwitchItem("Tampilan VR/Cardboard", false, {}, "Mode VR belum tersedia.", enabled = false)
+            SettingsSwitchItem("Tampilkan Lapisan Informasi pada Video", showOverlay, onShowOverlayChange)
+            SettingsSwitchItem("Tampilkan Indikator Audio", showAudioIndicator, onShowAudioIndicatorChange)
+            SettingsSwitchItem("Tampilkan FPS dan Format", showFps, onShowFpsChange, "Saat ini menampilkan FPS; format video akan menyusul.")
+            SettingsSwitchItem("Batas Ukuran Berkas 4 GB", false, {}, "Pemisahan berkas rekaman belum tersedia.", enabled = false)
+            SettingsTextItem("Perekaman Berulang", "Perekaman berulang belum tersedia.")
+            SettingsTextItem("Simpan ke Kartu SD/USB", "Pemilihan penyimpanan tersedia setelah fitur recording dibuat.")
+            SettingsTextItem("Lokasi Penyimpanan Kartu SD/USB", "Belum tersedia")
 
-            SettingsSectionTitle("Audio Settings")
-            SettingsSwitchItem("Enable Microphone", false, {}, "Input mikrofon eksternal belum diaktifkan.", enabled = false)
-            SettingsSwitchItem("Mix with Built-in Microphone", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Mix with System Audio Output", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Preferred external USB audio", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Play audio on background", false, {}, "Audio background belum didukung.", enabled = false)
+            SettingsSectionTitle("Pengaturan Audio")
+            SettingsSwitchItem("Aktifkan Mikrofon", false, {}, "Input mikrofon eksternal belum diaktifkan.", enabled = false)
+            SettingsSwitchItem("Gabungkan dengan Mikrofon Bawaan", false, {}, unavailable, enabled = false)
+            SettingsSwitchItem("Gabungkan dengan Suara Sistem", false, {}, unavailable, enabled = false)
+            SettingsSwitchItem("Prioritaskan Audio USB Eksternal", false, {}, unavailable, enabled = false)
+            SettingsSwitchItem("Putar Audio di Latar Belakang", false, {}, "Audio background belum didukung.", enabled = false)
 
-            SettingsSectionTitle("UVC device")
+            SettingsSectionTitle("Perangkat UVC")
             SettingsSwitchItem("Popup dialog when contain more than one sub-device", false, {}, unavailable, enabled = false)
             SettingsSwitchItem("Use hardware decoder", false, {}, "Hardware decoder belum dikonfigurasi.", enabled = false)
             SettingsSwitchItem("H.264 Bypass", false, {}, "UVC-to-IP streaming belum tersedia.", enabled = false)
@@ -478,13 +484,13 @@ private fun SettingsPage(
             SettingsSwitchItem("Volume Limit", false, {}, unavailable, enabled = false)
             SettingsSwitchItem("Save latest device settings", false, {}, unavailable, enabled = false)
 
-            SettingsSectionTitle("EasyCap UTV007 / STK1160 / EM2860 / SMI2021")
+            SettingsSectionTitle("Perangkat EasyCap")
             SettingsTextItem("Deinterlace", "Blending — belum tersedia")
             SettingsSwitchItem("Enable audio input", false, {}, "Input audio EasyCap belum diaktifkan.", enabled = false)
             SettingsSwitchItem("Audio playback", false, {}, "Audio playback EasyCap belum diaktifkan.", enabled = false)
             SettingsTextItem("Reset Device Settings", "Reset pengaturan perangkat belum tersedia.")
 
-            SettingsSectionTitle("Record, Snapshot and Server")
+            SettingsSectionTitle("Perekaman, Foto, dan Server")
             SettingsTextItem("Motion Detection Timeout(s)", "Deteksi gerakan belum tersedia.")
             SettingsTextItem("Video overlay", "Teks, watermark, dan logo rekaman belum tersedia.")
             SettingsSwitchItem("Use Codec Legacy API", false, {}, "Mesin perekam belum tersedia.", enabled = false)
@@ -494,7 +500,7 @@ private fun SettingsPage(
             SettingsSwitchItem("Custom MP4 Bitrate", false, {}, "Pengaturan bitrate belum tersedia.", enabled = false)
             SettingsTextItem("Bitrate(Mbps)", "10 — belum digunakan")
 
-            SettingsSectionTitle("Server")
+            SettingsSectionTitle("Pengaturan Server")
             SettingsTextItem("RTSP Format", "H.264 + AAC — server belum tersedia")
             SettingsTextItem("SRT Format", "H.264 + AAC — server belum tersedia")
             SettingsTextItem("FLV Format", "H.264 + AAC — server belum tersedia")
@@ -512,7 +518,7 @@ private fun SettingsPage(
             SettingsTextItem("Mail Settings", "Belum tersedia")
             SettingsTextItem("FTP Settings", "Belum tersedia")
             SettingsTextItem("IP Camera Bridge", "Streaming MJPEG dan virtual microphone belum tersedia")
-            SettingsTextItem("Privacy Policy", "Izin kamera digunakan untuk mengakses perangkat USB Camera.")
+            SettingsTextItem("Kebijakan Privasi", "Izin kamera digunakan untuk mengakses perangkat USB Camera.")
             Spacer(Modifier.height(12.dp))
             Text("RANAH USB CAMERA", Modifier.fillMaxWidth().padding(20.dp),
                 color = Color.Gray, fontSize = 12.sp)
@@ -523,19 +529,19 @@ private fun SettingsPage(
         AlertDialog(
             onDismissRequest = { titleDialog = false },
             containerColor = Color(0xFF424242),
-            title = { Text("Custom App Title", color = Color.White) },
+            title = { Text("Judul Aplikasi", color = Color.White) },
             text = {
                 OutlinedTextField(value = appTitle, onValueChange = onAppTitleChange,
                     singleLine = true, modifier = Modifier.fillMaxWidth())
             },
-            confirmButton = { TextButton(onClick = { titleDialog = false }) { Text("SELESAI", color = Color(0xFFFF4081)) } }
+            confirmButton = { TextButton(onClick = { titleDialog = false }) { Text("SIMPAN", color = Color(0xFFFF4081)) } }
         )
     }
     if (aspectDialog) {
         AlertDialog(
             onDismissRequest = { aspectDialog = false },
             containerColor = Color(0xFF424242),
-            title = { Text("Video View Aspect Ratio", color = Color.White) },
+            title = { Text("Rasio Tampilan Video", color = Color.White) },
             text = {
                 Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
                     ratios.forEach { ratio ->
@@ -548,7 +554,7 @@ private fun SettingsPage(
                                 aspectDialog = false
                             })
                             Spacer(Modifier.width(14.dp))
-                            Text(if (ratio == "Default") "Default (recommend)" else ratio, color = Color.White, fontSize = 17.sp)
+                            Text(if (ratio == "Default") "Bawaan (disarankan)" else ratio, color = Color.White, fontSize = 17.sp)
                         }
                     }
                 }
@@ -560,7 +566,7 @@ private fun SettingsPage(
         AlertDialog(
             onDismissRequest = { displayDialog = false },
             containerColor = Color(0xFF424242),
-            title = { Text("Display Mode", color = Color.White) },
+            title = { Text("Mode Tampilan", color = Color.White) },
             text = {
                 Column {
                     displayModes.forEach { mode ->

@@ -287,6 +287,8 @@ fun RanahUsbCameraApp(
                     },
                     factory = { context ->
                         AspectRatioSurfaceView(context).also {
+                            // Keep Compose controls (including the back button) visible above the camera surface.
+                            it.setZOrderMediaOverlay(true)
                             it.setAspectRatio(16, 9)
                             onSurfaceReady(it)
                         }

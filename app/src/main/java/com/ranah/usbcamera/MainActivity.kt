@@ -30,6 +30,7 @@ import com.herohan.uvcapp.CameraHelper
 import com.herohan.uvcapp.ICameraHelper
 import com.serenegiant.usb.Size
 import com.serenegiant.usb.IFrameCallback
+import com.serenegiant.usb.UVCCamera
 import java.util.concurrent.atomic.AtomicInteger
 import com.serenegiant.utils.UVCUtils
 
@@ -54,7 +55,7 @@ class MainActivity : ComponentActivity() {
         cameraFps.value = "0"
         cameraHelper?.setFrameCallback(
             IFrameCallback { frameCounter.incrementAndGet() },
-            IFrameCallback.PIXEL_FORMAT_YUV420SP
+            UVCCamera.PIXEL_FORMAT_NV21
         )
         mainHandler.postDelayed(fpsTicker, 1000L)
     }

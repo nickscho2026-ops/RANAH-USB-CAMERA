@@ -556,14 +556,22 @@ fun RanahUsbCameraApp(
                     .padding(end = 18.dp, bottom = 14.dp),
                     color = Color(0xFF55C5FF), fontWeight = FontWeight.Bold, fontSize = 18.sp)
             }
-            Button(
-                onClick = onToggleRecording,
-                enabled = cameraIsOpen || isRecording,
-                modifier = Modifier.align(Alignment.BottomCenter)
+            Box(
+                modifier = Modifier.align(Alignment.BottomEnd)
                     .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = 10.dp)
+                    .padding(end = 18.dp, bottom = 22.dp)
+                    .background(Color.Black.copy(alpha = 0.38f), RoundedCornerShape(28.dp))
+                    .clickable(enabled = cameraIsOpen || isRecording, onClick = onToggleRecording)
+                    .padding(horizontal = 17.dp, vertical = 11.dp)
             ) {
-                Text(if (isRecording) "HENTIKAN REKAM" else "MULAI REKAM")
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("●", color = if (isRecording) Color(0xFFFF5252) else Color.White.copy(alpha = 0.9f),
+                        fontSize = 17.sp)
+                    Text(if (isRecording) "STOP" else "REC",
+                        color = Color.White.copy(alpha = if (cameraIsOpen || isRecording) 0.95f else 0.4f),
+                        fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
             }
             }
         }

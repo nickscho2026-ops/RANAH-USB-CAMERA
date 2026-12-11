@@ -397,6 +397,7 @@ private fun SettingsPage(
     onBack: () -> Unit
 ) {
     var aspectDialog by remember { mutableStateOf(false) }
+    var titleDialog by remember { mutableStateOf(false) }
     val ratios = listOf("Default", "16:9", "4:3", "1:1", "Fit(Crop)", "Fit(Stretch)", "21:9", "9:16", "3:4", "9:21")
     Column(Modifier.fillMaxSize().background(Color(0xFF303030))) {
         Row(
@@ -413,12 +414,7 @@ private fun SettingsPage(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 18.dp)
         ) {
             SettingsSectionTitle("General Settings")
-            SettingsTextItem("Custom App Title", appTitle.ifBlank { "RANAH USB CAMERA" }) {
-                OutlinedTextField(
-                    value = appTitle, onValueChange = onAppTitleChange, singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)
-                )
-            }
+            SettingsTextItem("Custom App Title", appTitle.ifBlank { "RANAH USB CAMERA" }, onClick = { titleDialog = true })
             SettingsTextItem("Video View Aspect Ratio", when (aspectRatio) {
                 "Default" -> "Default (recommend)"
                 else -> aspectRatio
@@ -442,6 +438,19 @@ private fun SettingsPage(
             SettingsTextItem("Save to SD Card / USB Disk", "Penyimpanan eksternal tersedia setelah fitur recording dibuat")
             SettingsTextItem("VR / Cardboard View", "Belum tersedia pada preview saat ini")
         }
+    }
+    if (titleDialog) {
+        AlertDialog(
+            onDismissRequest = { titleDialog = false },
+            title = { Text("Custom App Title") },
+            text = {
+                OutlinedTextField(
+                    value = appTitle, onValueChange = onAppTitleChange, singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = { TextButton(onClick = { titleDialog = false }) { Text("SELESAI") } }
+        )
     }
     if (aspectDialog) {
         AlertDialog(

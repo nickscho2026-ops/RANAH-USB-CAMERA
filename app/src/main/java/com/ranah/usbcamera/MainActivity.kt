@@ -298,8 +298,8 @@ private fun MonitorCard(
         Box(modifier.fillMaxSize().background(Color.Black)) {
             AndroidView(
                 modifier = Modifier.fillMaxSize().graphicsLayer {
-                    // Slight zoom crops the unused side/top margins on wide displays.
-                    scaleX = 1.18f
+                    // Fill the remaining side margins while keeping the existing vertical crop modest.
+                    scaleX = 1.24f
                     scaleY = 1.18f
                 },
                 factory = { context ->
@@ -312,25 +312,28 @@ private fun MonitorCard(
             )
             Row(
                 Modifier.align(Alignment.TopStart).fillMaxWidth()
-                    .background(Color(0x99081426)).padding(horizontal = 20.dp, vertical = 14.dp),
+                    .background(Color(0x88081426)).padding(horizontal = 16.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("MONITOR KAMERA", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("MONITOR KAMERA", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("FPS: $fps", color = Color(0xFF36A8FF), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    OutlinedButton(onClick = onToggleFullscreen) {
-                        Text("KELUAR")
+                    Text("FPS: $fps", color = Color(0xFF36A8FF), fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                    OutlinedButton(
+                        onClick = onToggleFullscreen,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 3.dp)
+                    ) {
+                        Text("KELUAR", fontSize = 11.sp)
                     }
                 }
             }
             Text(
                 status,
                 Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                    .background(Color(0x99081426)).padding(horizontal = 16.dp, vertical = 8.dp),
+                    .background(Color(0x77081426)).padding(horizontal = 12.dp, vertical = 3.dp),
                 color = Color.LightGray,
-                fontSize = 12.sp,
-                maxLines = 2
+                fontSize = 10.sp,
+                maxLines = 1
             )
         }
     } else {

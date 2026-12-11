@@ -13,22 +13,18 @@ android {
         applicationId = "com.ranah.usbcamera"
         minSdk = 23
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
-        }
+        versionCode = 2
+        versionName = "1.1"
+    }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    kotlinOptions {
-        jvmTarget = "1.8"
-    }
+    kotlinOptions { jvmTarget = "1.8" }
 
-    buildFeatures {
-        compose = true
-    }
+    buildFeatures { compose = true }
 }
 
 dependencies {
@@ -38,5 +34,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("com.herohan:UVCAndroid:1.0.13")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

@@ -406,9 +406,9 @@ class MainActivity : ComponentActivity() {
             cameraHelper?.startPreview()
             lastFrameAt = 0L
             lastPreviewRecoveryAt = SystemClock.elapsedRealtime()
+            startFpsCounter()
             mainHandler.removeCallbacks(previewWatchdog)
             mainHandler.postDelayed(previewWatchdog, 2500L)
-            startFpsCounter()
             supportedCameraSizes.value = cameraHelper?.supportedSizeList?.distinctBy { "${it.width}x${it.height}:${it.type}:${it.fps}" } ?: emptyList()
             val previewSize = cameraHelper?.previewSize
             if (previewSize != null) {

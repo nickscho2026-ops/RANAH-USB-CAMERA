@@ -17,6 +17,7 @@ import android.hardware.usb.UsbDevice
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.SurfaceHolder
 import com.serenegiant.widget.AspectRatioSurfaceView
 import android.view.View
@@ -65,6 +66,36 @@ class MainActivity : ComponentActivity() {
     private val supportedCameraSizes = mutableStateOf<List<Size>>(emptyList())
     private val mainHandler = Handler(Looper.getMainLooper())
     private val frameCounter = AtomicInteger(0)
+    @Volatile private var lastFrameAt = 0L
+    private var lastPreviewRecoveryAt = 0L
+    private var previewRecoveryRunning = false
+    private val previewWatchdog = object : Runnable {
+        override fun run() {
+            val helper = cameraHelper
+            val surface = previewSurface?.holder?.surface
+            val now = SystemClock.elapsedRealtime()
+            if (helper?.isCameraOpened == true && !helper.isRecording && surface?.isValid == true) {
+                val stalled = lastFrameAt > 0L && now - lastFrameAt > 3500L
+                val startupExpired = lastFrameAt == 0L && now - lastPreviewRecoveryAt > 6000L
+                if ((stalled || startupExpired) && !previewRecoveryRunning && now - lastPreviewRecoveryAt > 5000L) {
+                    previewRecoveryRunning = true
+                    lastPreviewRecoveryAt = now
+                    try {
+                        helper.stopPreview()
+                        helper.startPreview()
+                        helper.addSurface(surface, false)
+                        lastFrameAt = 0L
+                        runOnUiThread { cameraStatus.value = "Memulihkan preview kamera…" }
+                    } catch (e: Exception) {
+                        runOnUiThread { cameraStatus.value = "Preview terhenti. Mencoba menyambungkan kembali…" }
+                    } finally {
+                        previewRecoveryRunning = false
+                    }
+                }
+            }
+            mainHandler.postDelayed(this, 1500L)
+        }
+    }
     private val fpsTicker = object : Runnable {
         override fun run() {
             cameraFps.value = frameCounter.getAndSet(0).toString()
@@ -77,7 +108,7 @@ class MainActivity : ComponentActivity() {
         frameCounter.set(0)
         cameraFps.value = "0"
         cameraHelper?.setFrameCallback(
-            IFrameCallback { frameCounter.incrementAndGet() },
+            IFrameCallback { frameCounter.incrementAndGet(); lastFrameAt = SystemClock.elapsedRealtime() },
             UVCCamera.PIXEL_FORMAT_NV21
         )
         mainHandler.postDelayed(fpsTicker, 1000L)
@@ -86,6 +117,8 @@ class MainActivity : ComponentActivity() {
     private fun stopFpsCounter() {
         mainHandler.removeCallbacks(fpsTicker)
         cameraHelper?.setFrameCallback(null, 0)
+        mainHandler.removeCallbacks(previewWatchdog)
+        lastFrameAt = 0L
         frameCounter.set(0)
         cameraFps.value = "--"
     }
@@ -347,7 +380,11 @@ class MainActivity : ComponentActivity() {
             override fun surfaceCreated(holder: SurfaceHolder) {
                 cameraHelper?.addSurface(holder.surface, false)
             }
-            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) = Unit
+            override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+                if (holder.surface.isValid && cameraHelper?.isCameraOpened == true) {
+                    cameraHelper?.addSurface(holder.surface, false)
+                }
+            }
             override fun surfaceDestroyed(holder: SurfaceHolder) {
                 cameraHelper?.removeSurface(holder.surface)
             }
@@ -367,6 +404,10 @@ class MainActivity : ComponentActivity() {
         }
         override fun onCameraOpen(device: UsbDevice) {
             cameraHelper?.startPreview()
+            lastFrameAt = 0L
+            lastPreviewRecoveryAt = SystemClock.elapsedRealtime()
+            mainHandler.removeCallbacks(previewWatchdog)
+            mainHandler.postDelayed(previewWatchdog, 2500L)
             startFpsCounter()
             supportedCameraSizes.value = cameraHelper?.supportedSizeList?.distinctBy { "${it.width}x${it.height}:${it.type}:${it.fps}" } ?: emptyList()
             val previewSize = cameraHelper?.previewSize
@@ -389,6 +430,8 @@ class MainActivity : ComponentActivity() {
         }
         override fun onDeviceClose(device: UsbDevice) = Unit
         override fun onDetach(device: UsbDevice) {
+            mainHandler.removeCallbacks(previewWatchdog)
+            lastFrameAt = 0L
             runOnUiThread {
                 stopFpsCounter()
                 supportedCameraSizes.value = emptyList()

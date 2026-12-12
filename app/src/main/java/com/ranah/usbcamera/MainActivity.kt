@@ -512,10 +512,11 @@ fun RanahUsbCameraApp(
                         fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
+
             Box(
-                modifier = Modifier.align(Alignment.BottomEnd)
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(end = 18.dp, bottom = 82.dp)
+                modifier = Modifier.align(Alignment.TopEnd)
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .padding(end = 18.dp, top = 4.dp)
             ) {
                 if (showOverlay) {
                     Box {

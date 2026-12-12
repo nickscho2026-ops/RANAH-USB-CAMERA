@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
     private var previewSurface: AspectRatioSurfaceView? = null
     private val cameraStatus = mutableStateOf("Hubungkan HDMI Capture melalui OTG")
     private val cameraFps = mutableStateOf("--")
+    private val supportedCameraSizes = mutableStateOf<List<Size>>(emptyList())
     private val mainHandler = Handler(Looper.getMainLooper())
     private val frameCounter = AtomicInteger(0)
     private val fpsTicker = object : Runnable {
@@ -127,6 +128,8 @@ class MainActivity : ComponentActivity() {
                 isFullscreen = immersive,
                 status = cameraStatus.value,
                 fps = cameraFps.value,
+                supportedSizes = supportedCameraSizes.value,
+                onSelectPreviewSize = { selectPreviewSize(it) },
                 onToggleFullscreen = { toggleFullscreen() },
                 onConnectUsb = { connectUsbCamera() },
                 onSurfaceReady = { view -> attachPreviewSurface(view) },
@@ -306,6 +309,23 @@ class MainActivity : ComponentActivity() {
         })
     }
 
+    private fun selectPreviewSize(size: Size) {
+        val helper = cameraHelper
+        if (helper == null || !helper.isCameraOpened || helper.isRecording) {
+            Toast.makeText(this, "Hentikan rekaman dan buka kamera sebelum mengubah resolusi.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        try {
+            helper.stopPreview()
+            helper.previewSize = size
+            helper.startPreview()
+            previewSurface?.setAspectRatio(size.width, size.height)
+            cameraStatus.value = "Resolusi dipilih: ${size.width}×${size.height} @ ${size.fps} FPS"
+        } catch (e: Exception) {
+            cameraStatus.value = "Gagal mengubah resolusi: ${e.message ?: "format tidak didukung"}"
+        }
+    }
+
     private fun connectUsbCamera() {
         val helper = cameraHelper
         if (helper == null) {
@@ -349,6 +369,7 @@ class MainActivity : ComponentActivity() {
         override fun onCameraOpen(device: UsbDevice) {
             cameraHelper?.startPreview()
             startFpsCounter()
+            supportedCameraSizes.value = cameraHelper?.supportedSizeList?.distinctBy { "${it.width}x${it.height}:${it.type}:${it.fps}" } ?: emptyList()
             val previewSize = cameraHelper?.previewSize
             if (previewSize != null) {
                 previewSurface?.setAspectRatio(previewSize.width, previewSize.height)
@@ -364,12 +385,14 @@ class MainActivity : ComponentActivity() {
         }
         override fun onCameraClose(device: UsbDevice) {
             stopFpsCounter()
+            supportedCameraSizes.value = emptyList()
             runOnUiThread { cameraStatus.value = "Kamera USB ditutup" }
         }
         override fun onDeviceClose(device: UsbDevice) = Unit
         override fun onDetach(device: UsbDevice) {
             runOnUiThread {
                 stopFpsCounter()
+                supportedCameraSizes.value = emptyList()
                 cameraStatus.value = "HDMI Capture terlepas"
             }
         }
@@ -397,6 +420,8 @@ class MainActivity : ComponentActivity() {
                 isFullscreen = immersive,
                 status = cameraStatus.value,
                 fps = cameraFps.value,
+                supportedSizes = supportedCameraSizes.value,
+                onSelectPreviewSize = { selectPreviewSize(it) },
                 onToggleFullscreen = { toggleFullscreen() },
                 onConnectUsb = { connectUsbCamera() },
                 onSurfaceReady = { view -> attachPreviewSurface(view) },
@@ -433,6 +458,8 @@ fun RanahUsbCameraApp(
     isFullscreen: Boolean,
     status: String,
     fps: String,
+    supportedSizes: List<Size>,
+    onSelectPreviewSize: (Size) -> Unit,
     onToggleFullscreen: () -> Unit,
     onConnectUsb: () -> Unit,
     onSurfaceReady: (AspectRatioSurfaceView) -> Unit,
@@ -612,6 +639,8 @@ fun RanahUsbCameraApp(
                     prefs.edit().putBoolean("show_fps", it).apply()
                 },
                 fps = fps,
+                supportedSizes = supportedSizes,
+                onSelectPreviewSize = onSelectPreviewSize,
                 status = status,
                 forceLandscape = forceLandscape,
                 onForceLandscapeChange = onForceLandscapeChange,
@@ -646,6 +675,8 @@ private fun SettingsPage(
     showFps: Boolean,
     onShowFpsChange: (Boolean) -> Unit,
     fps: String,
+    supportedSizes: List<Size>,
+    onSelectPreviewSize: (Size) -> Unit,
     status: String,
     forceLandscape: Boolean,
     onForceLandscapeChange: (Boolean) -> Unit,
@@ -661,6 +692,7 @@ private fun SettingsPage(
     var aspectDialog by remember { mutableStateOf(false) }
     var titleDialog by remember { mutableStateOf(false) }
     var displayDialog by remember { mutableStateOf(false) }
+    var resolutionDialog by remember { mutableStateOf(false) }
     BackHandler(enabled = true) { onBack() }
     val ratios = listOf("Default", "16:9", "4:3", "1:1", "21:9", "9:16", "3:4", "9:21")
     val displayModes = listOf("Default", "Fit (Crop)", "Fit (Stretch)")
@@ -715,6 +747,10 @@ private fun SettingsPage(
             SettingsTextItem("Fungsi Tombol Berikutnya pada Headset", "Disable — belum didukung")
             SettingsTextItem("Jumlah Foto Beruntun", "1 — pengambilan gambar beruntun belum tersedia")
             SettingsSwitchItem("Getaran Saat Menekan Tombol", false, {}, "Belum didukung.", enabled = false)
+
+            SettingsSectionTitle("Kamera USB dan Resolusi")
+            SettingsTextItem("Resolusi Preview", if (supportedSizes.isEmpty()) "Hubungkan kamera USB untuk membaca resolusi yang didukung." else "${supportedSizes.size} mode tersedia • ketuk untuk memilih", onClick = { if (supportedSizes.isNotEmpty()) resolutionDialog = true })
+            SettingsTextItem("Mode Kamera Aktif", status)
 
             SettingsSectionTitle("Pengaturan Tampilan Video")
             SettingsTextItem("Judul Aplikasi", appTitle.ifBlank { "RANAH USB CAMERA" }, onClick = { titleDialog = true })
@@ -794,6 +830,26 @@ private fun SettingsPage(
         }
     }
 
+    if (resolutionDialog) {
+        AlertDialog(
+            onDismissRequest = { resolutionDialog = false },
+            containerColor = Color(0xFF424242),
+            title = { Text("Resolusi yang Didukung Kamera", color = Color.White) },
+            text = {
+                Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+                    supportedSizes.forEach { size ->
+                        Row(Modifier.fillMaxWidth().clickable {
+                            onSelectPreviewSize(size)
+                            resolutionDialog = false
+                        }.padding(vertical = 12.dp, horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("${size.width} × ${size.height}  •  ${size.fps} FPS", color = Color.White, fontSize = 15.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { resolutionDialog = false }) { Text("TUTUP", color = Color(0xFFFF4081)) } }
+        )
+    }
     if (titleDialog) {
         AlertDialog(
             onDismissRequest = { titleDialog = false },

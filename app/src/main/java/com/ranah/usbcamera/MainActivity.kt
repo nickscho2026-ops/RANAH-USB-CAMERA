@@ -516,7 +516,7 @@ fun RanahUsbCameraApp(
             Box(
                 modifier = Modifier.align(Alignment.TopEnd)
                     .windowInsetsPadding(WindowInsets.statusBars)
-                    .padding(end = 18.dp, top = 4.dp)
+                    .padding(end = 64.dp, top = 4.dp)
             ) {
                 if (showOverlay) {
                     Box {

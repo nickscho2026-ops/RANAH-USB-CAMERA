@@ -296,8 +296,7 @@ class MainActivity : ComponentActivity() {
                     Toast.makeText(this@MainActivity,
                         if (savedToGallery) "Video tersimpan di Galeri > Movies > RANAH USB CAMERA."
                         else "Video tersimpan di folder Movies aplikasi RANAH.",
-                        Toast.LENGTH_LONG).show()
-                }
+                        Toast.LENGTH_LONG).show()                }
             }
 
             override fun onError(videoCaptureError: Int, message: String, cause: Throwable?) {
@@ -617,8 +616,7 @@ fun RanahUsbCameraApp(
                 onAspectRatioChange = {
                     aspectRatio = it
                     prefs.edit().putString("aspect_ratio", it).apply()
-                },
-                displayMode = displayMode,
+                },                displayMode = displayMode,
                 onDisplayModeChange = {
                     displayMode = it
                     prefs.edit().putString("display_mode", it).apply()
@@ -715,115 +713,44 @@ private fun SettingsPage(
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)
         ) {
-            SettingsSectionTitle("Pengaturan Umum")
+            SettingsSectionTitle("Umum")
             SettingsSwitchItem("Paksa Tampilan Mendatar", forceLandscape, onForceLandscapeChange,
-                "Aplikasi akan terkunci dalam posisi mendatar.")
+                "Mengunci orientasi aplikasi ke posisi mendatar.")
             SettingsSwitchItem("Aktifkan Jendela Mengambang (PIP)", pipEnabled, onPipEnabledChange,
                 "Memerlukan Android 8.0 atau lebih baru.")
             SettingsSwitchItem("Masuk PIP Otomatis Saat Keluar Aplikasi", autoPipEnabled,
                 onAutoPipEnabledChange, "Aktifkan PIP terlebih dahulu.", enabled = pipEnabled)
             SettingsTextItem("Buka Jendela Mengambang Sekarang",
-                "Tampilkan pratinjau kecil di atas aplikasi lain.", onClick = onEnterPip)
+                "Buka monitor kecil di atas aplikasi lain.", onClick = onEnterPip)
             SettingsSwitchItem("Layar Penuh Saat Aplikasi Dibuka", fullscreenOnLaunch, onFullscreenOnLaunchChange,
                 "Berlaku saat aplikasi dibuka kembali.")
-            SettingsSwitchItem("Tampilkan Video di Layar Kunci", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Nyalakan Layar Setelah Terhubung", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Aktifkan Deteksi Gerakan Setelah Terhubung", false, {}, "Deteksi gerakan belum tersedia.", enabled = false)
-            SettingsSwitchItem("Rekam Otomatis Setelah Terhubung", false, {}, "Fitur perekaman belum tersedia.", enabled = false)
-            SettingsTextItem("Jeda Perekaman (detik)", "Belum tersedia")
-            SettingsSwitchItem("Mulai Siaran RTMP/SRT Setelah Terhubung", false, {}, "Server streaming belum tersedia.", enabled = false)
-            SettingsSwitchItem("Jalankan Server Kamera IP Setelah Terhubung", false, {}, "IP Camera Server belum tersedia.", enabled = false)
-            SettingsSwitchItem("Jalankan Server RTSP Setelah Terhubung", false, {}, "RTSP Server belum tersedia.", enabled = false)
-            SettingsSwitchItem("Jalankan Layanan Saat Ponsel Menyala", false, {}, unavailable, enabled = false)
-            SettingsTextItem("Jeda Saat Memulai (detik)", "Belum tersedia")
-            SettingsSwitchItem("Jangan Buka Aplikasi Setelah Terhubung", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Jalankan Layanan Hanya Setelah Terhubung", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Keluar Setelah Terputus", false, {}, unavailable, enabled = false)
 
-            SettingsSectionTitle("Pengaturan Tombol Fisik")
-            SettingsTextItem("Fungsi Tombol Foto Kamera", "Disable — belum didukung")
-            SettingsTextItem("Fungsi Tombol Putar Headset", "Disable — belum didukung")
-            SettingsTextItem("Fungsi Tombol Sebelumnya pada Headset", "Disable — belum didukung")
-            SettingsTextItem("Fungsi Tombol Berikutnya pada Headset", "Disable — belum didukung")
-            SettingsTextItem("Jumlah Foto Beruntun", "1 — pengambilan gambar beruntun belum tersedia")
-            SettingsSwitchItem("Getaran Saat Menekan Tombol", false, {}, "Belum didukung.", enabled = false)
+            SettingsSectionTitle("Kamera USB")
+            SettingsTextItem("Status Kamera", status)
+            SettingsTextItem("Resolusi dan FPS yang Didukung",
+                if (supportedSizes.isEmpty()) "Hubungkan kamera USB untuk membaca mode yang tersedia."
+                else "${supportedSizes.size} mode terdeteksi. Ketuk untuk memilih resolusi dan FPS.",
+                onClick = { if (supportedSizes.isNotEmpty()) resolutionDialog = true })
+            SettingsTextItem("FPS Preview Saat Ini", if (fps == "--") "Belum ada frame kamera" else "$fps FPS")
 
-            SettingsSectionTitle("Kamera USB dan Resolusi")
-            SettingsTextItem("Resolusi Preview", if (supportedSizes.isEmpty()) "Hubungkan kamera USB untuk membaca resolusi yang didukung." else "${supportedSizes.size} mode tersedia • ketuk untuk memilih", onClick = { if (supportedSizes.isNotEmpty()) resolutionDialog = true })
-            SettingsTextItem("Mode Kamera Aktif", status)
-
-            SettingsSectionTitle("Pengaturan Tampilan Video")
+            SettingsSectionTitle("Tampilan Video")
             SettingsTextItem("Judul Aplikasi", appTitle.ifBlank { "RANAH USB CAMERA" }, onClick = { titleDialog = true })
-            SettingsTextItem("Rasio Tampilan Video", if (aspectRatio == "Default") "Bawaan (disarankan)" else aspectRatio,
+            SettingsTextItem("Rasio Tampilan", if (aspectRatio == "Default") "Bawaan (16:9)" else aspectRatio,
                 onClick = { aspectDialog = true })
             SettingsTextItem("Mode Tampilan", displayMode, onClick = { displayDialog = true })
-            SettingsSwitchItem("Tampilan Performa Tinggi", false, {}, "Memerlukan jalur render khusus; belum tersedia.", enabled = false)
-            SettingsSwitchItem("Tampilan VR/Cardboard", false, {}, "Mode VR belum tersedia.", enabled = false)
-            SettingsSwitchItem("Tampilkan Lapisan Informasi pada Video", showOverlay, onShowOverlayChange)
+            SettingsSwitchItem("Tampilkan Lapisan Informasi", showOverlay, onShowOverlayChange)
             SettingsSwitchItem("Tampilkan Indikator Audio", showAudioIndicator, onShowAudioIndicatorChange)
-            SettingsSwitchItem("Tampilkan FPS dan Format", showFps, onShowFpsChange, "Saat ini menampilkan FPS; format video akan menyusul.")
-            SettingsSwitchItem("Batas Ukuran Berkas 4 GB", false, {}, "Pemisahan berkas rekaman belum tersedia.", enabled = false)
-            SettingsTextItem("Perekaman Berulang", "Perekaman berulang belum tersedia.")
-            SettingsTextItem("Lokasi Simpan Rekaman", "Android 10 ke atas: Galeri > Movies > RANAH USB CAMERA.")
-            SettingsTextItem("Penyimpanan SD Card/USB Eksternal", "Belum tersedia; rekaman saat ini disimpan ke penyimpanan internal/MediaStore.")
+            SettingsSwitchItem("Tampilkan FPS", showFps, onShowFpsChange)
 
-            SettingsSectionTitle("Pengaturan Audio")
-            SettingsSwitchItem("Aktifkan Mikrofon", false, {}, "Input mikrofon eksternal belum diaktifkan.", enabled = false)
-            SettingsSwitchItem("Gabungkan dengan Mikrofon Bawaan", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Gabungkan dengan Suara Sistem", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Prioritaskan Audio USB Eksternal", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Putar Audio di Latar Belakang", false, {}, "Audio background belum didukung.", enabled = false)
+            SettingsSectionTitle("Perekaman")
+            SettingsTextItem("Kontrol Rekaman", "Gunakan tombol REC pada layar monitor untuk mulai dan menghentikan rekaman.")
+            SettingsTextItem("Format Rekaman", "MP4")
+            SettingsTextItem("Lokasi Penyimpanan", "Movies/RANAH USB CAMERA pada Galeri (Android 10 ke atas).")
+            SettingsTextItem("Status Rekaman", if (status.contains("rekam", ignoreCase = true)) status else "Rekaman dimulai dari tombol REC pada monitor.")
 
-            SettingsSectionTitle("Perangkat UVC")
-            SettingsSwitchItem("Tampilkan pilihan jika perangkat memiliki beberapa sub-perangkat", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Gunakan dekoder perangkat keras", false, {}, "Hardware decoder belum dikonfigurasi.", enabled = false)
-            SettingsSwitchItem("Teruskan H.264 tanpa konversi", false, {}, "UVC-to-IP streaming belum tersedia.", enabled = false)
-            SettingsSwitchItem("Teruskan H.265/HEVC tanpa konversi", false, {}, "UVC-to-IP streaming belum tersedia.", enabled = false)
-            SettingsSwitchItem("Teruskan MJPEG tanpa konversi", false, {}, "UVC-to-IP streaming belum tersedia.", enabled = false)
-            SettingsSwitchItem("Koreksi JPEG", false, {}, unavailable, enabled = false)
-            SettingsTextItem("Deinterlace", "Blending — kontrol deinterlace belum tersedia")
-            SettingsSwitchItem("Aktifkan masukan audio UVC", false, {}, "Audio dari perangkat UVC belum diaktifkan.", enabled = false)
-            SettingsSwitchItem("Pemutaran audio", false, {}, "Audio playback belum diaktifkan.", enabled = false)
-            SettingsSwitchItem("Batas volume", false, {}, unavailable, enabled = false)
-            SettingsSwitchItem("Simpan pengaturan perangkat terakhir", false, {}, unavailable, enabled = false)
-
-            SettingsSectionTitle("Perangkat EasyCap")
-            SettingsTextItem("Deinterlace", "Blending — belum tersedia")
-            SettingsSwitchItem("Aktifkan masukan audio", false, {}, "Input audio EasyCap belum diaktifkan.", enabled = false)
-            SettingsSwitchItem("Pemutaran audio", false, {}, "Audio playback EasyCap belum diaktifkan.", enabled = false)
-            SettingsTextItem("Atur ulang pengaturan perangkat", "Reset pengaturan perangkat belum tersedia.")
-
-            SettingsSectionTitle("Perekaman, Foto, dan Server")
-            SettingsTextItem("Perekaman Video", "Gunakan tombol MULAI REKAM pada layar monitor. Video disimpan di folder Movies aplikasi RANAH.")
-            SettingsTextItem("Batas ukuran berkas", "Saat ini satu rekaman disimpan sebagai satu berkas MP4.")
-            SettingsTextItem("Batas waktu deteksi gerakan (detik)", "Deteksi gerakan belum tersedia.")
-            SettingsTextItem("Lapisan informasi video", "Teks, watermark, dan logo rekaman belum tersedia.")
-            SettingsSwitchItem("Gunakan API Codec Lama", false, {}, "Mode kompatibilitas tambahan belum tersedia.", enabled = false)
-            SettingsSwitchItem("Tambahkan nama perangkat pada nama berkas", false, {}, "Perekaman belum tersedia.", enabled = false)
-            SettingsSwitchItem("Tambahkan lokasi EXIF", false, {}, "Snapshot dengan EXIF belum tersedia.", enabled = false)
-            SettingsTextItem("Format Video", "MP4 dengan encoder H.264; dukungan audio mengikuti perangkat dan izin mikrofon.")
-            SettingsSwitchItem("Atur bitrate MP4 sendiri", false, {}, "Pengaturan bitrate belum tersedia.", enabled = false)
-            SettingsTextItem("Bitrate (Mbps)", "Mengikuti konfigurasi bawaan encoder UVC.")
-
-            SettingsSectionTitle("Pengaturan Server")
-            SettingsTextItem("Format RTSP", "H.264 + AAC — server belum tersedia")
-            SettingsTextItem("Format SRT", "H.264 + AAC — server belum tersedia")
-            SettingsTextItem("Format FLV", "H.264 + AAC — server belum tersedia")
-            SettingsTextItem("Format RTMP", "H.264 + AAC — server belum tersedia")
-            SettingsTextItem("HEVC/AV1 melalui RTMP", "Belum tersedia")
-            SettingsTextItem("Pengaturan encoder", "H.264 & HEVC & AVI — belum tersedia")
-            SettingsTextItem("Pengelola pengaturan RTMP/SRT", "Pengelolaan URL push dan stream key belum tersedia")
-            SettingsSwitchItem("UPnP", false, {}, "Port forwarding otomatis belum tersedia.", enabled = false)
-            SettingsTextItem("Nama host", "Belum tersedia")
-            SettingsTextItem("Judul", appTitle)
-            SettingsTextItem("Port HTTP", "8081 — belum digunakan")
-            SettingsTextItem("Port RTSP", "8554 — belum digunakan")
-            SettingsTextItem("Pengguna", "admin — autentikasi server belum tersedia")
-            SettingsTextItem("Kata sandi", "Belum tersedia")
-            SettingsTextItem("Pengaturan surel", "Belum tersedia")
-            SettingsTextItem("Pengaturan FTP", "Belum tersedia")
-            SettingsTextItem("Penghubung Kamera IP", "Streaming MJPEG dan virtual microphone belum tersedia")
-            SettingsTextItem("Kebijakan Privasi", "Izin kamera digunakan untuk mengakses perangkat USB Camera.")
+            SettingsSectionTitle("Informasi")
+            SettingsTextItem("Mode Perangkat", "Resolusi dan FPS ditampilkan berdasarkan daftar mode yang dilaporkan kamera USB.")
+            SettingsTextItem("Fitur Lanjutan", "Kontrol audio UVC, bitrate manual, server streaming, dan deteksi gerakan belum tersedia pada versi ini.")
             Spacer(Modifier.height(12.dp))
             Text("RANAH USB CAMERA", Modifier.fillMaxWidth().padding(20.dp),
                 color = Color.Gray, fontSize = 12.sp)
@@ -847,8 +774,7 @@ private fun SettingsPage(
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { resolutionDialog = false }) { Text("TUTUP", color = Color(0xFFFF4081)) } }
-        )
+            confirmButton = { TextButton(onClick = { resolutionDialog = false }) { Text("TUTUP", color = Color(0xFFFF4081)) } }        )
     }
     if (titleDialog) {
         AlertDialog(

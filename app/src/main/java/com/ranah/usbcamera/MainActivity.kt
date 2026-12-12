@@ -510,6 +510,14 @@ fun RanahUsbCameraApp(
                 ) {
                     Text(appTitle, color = Color.White.copy(alpha = 0.78f),
                         fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+            }
+            Box(
+                modifier = Modifier.align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(end = 18.dp, bottom = 82.dp)
+            ) {
+                if (showOverlay) {
                     Box {
                         IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(56.dp)) {
                             Text("⚙", color = Color.White.copy(alpha = 0.92f), fontSize = 34.sp)
@@ -526,9 +534,7 @@ fun RanahUsbCameraApp(
                             })
                         }
                     }
-                }
-            } else {
-                Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(8.dp)) {
+                } else {
                     IconButton(onClick = { settingsExpanded = true }, modifier = Modifier.size(56.dp)) {
                         Text("⚙", color = Color.White, fontSize = 34.sp)
                     }

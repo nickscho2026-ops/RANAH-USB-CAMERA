@@ -703,224 +703,213 @@ fun RanahUsbCameraApp(
 
 @Composable
 private fun SettingsPage(
-    appTitle: String,
-    onAppTitleChange: (String) -> Unit,
-    aspectRatio: String,
-    onAspectRatioChange: (String) -> Unit,
-    displayMode: String,
-    onDisplayModeChange: (String) -> Unit,
-    showOverlay: Boolean,
-    onShowOverlayChange: (Boolean) -> Unit,
-    showAudioIndicator: Boolean,
-    onShowAudioIndicatorChange: (Boolean) -> Unit,
-    showFps: Boolean,
-    onShowFpsChange: (Boolean) -> Unit,
-    fps: String,
-    supportedSizes: List<Size>,
-    onSelectPreviewSize: (Size) -> Unit,
-    status: String,
-    forceLandscape: Boolean,
-    onForceLandscapeChange: (Boolean) -> Unit,
-    pipEnabled: Boolean,
-    onPipEnabledChange: (Boolean) -> Unit,
-    autoPipEnabled: Boolean,
-    onAutoPipEnabledChange: (Boolean) -> Unit,
-    fullscreenOnLaunch: Boolean,
-    onFullscreenOnLaunchChange: (Boolean) -> Unit,
-    onEnterPip: () -> Unit,
-    onBack: () -> Unit
+    appTitle: String, onAppTitleChange: (String) -> Unit,
+    aspectRatio: String, onAspectRatioChange: (String) -> Unit,
+    displayMode: String, onDisplayModeChange: (String) -> Unit,
+    showOverlay: Boolean, onShowOverlayChange: (Boolean) -> Unit,
+    showAudioIndicator: Boolean, onShowAudioIndicatorChange: (Boolean) -> Unit,
+    showFps: Boolean, onShowFpsChange: (Boolean) -> Unit,
+    fps: String, supportedSizes: List<Size>, onSelectPreviewSize: (Size) -> Unit,
+    status: String, forceLandscape: Boolean, onForceLandscapeChange: (Boolean) -> Unit,
+    pipEnabled: Boolean, onPipEnabledChange: (Boolean) -> Unit,
+    autoPipEnabled: Boolean, onAutoPipEnabledChange: (Boolean) -> Unit,
+    fullscreenOnLaunch: Boolean, onFullscreenOnLaunchChange: (Boolean) -> Unit,
+    onEnterPip: () -> Unit, onBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("ranah_settings", android.content.Context.MODE_PRIVATE) }
+    var blackGold by remember { mutableStateOf(prefs.getBoolean("theme_black_gold", false)) }
     var aspectDialog by remember { mutableStateOf(false) }
     var titleDialog by remember { mutableStateOf(false) }
     var displayDialog by remember { mutableStateOf(false) }
     var resolutionDialog by remember { mutableStateOf(false) }
     BackHandler(enabled = true) { onBack() }
+    val page = if (blackGold) Color(0xFF090B10) else Color(0xFF0B1119)
+    val panel = if (blackGold) Color(0xFF17191E) else Color(0xFF17212D)
+    val panelAlt = if (blackGold) Color(0xFF101216) else Color(0xFF101923)
+    val accent = if (blackGold) Color(0xFFE8BE78) else Color(0xFF55B9F2)
+    val muted = Color(0xFF9BA8B6)
     val ratios = listOf("Default", "16:9", "4:3", "1:1", "21:9", "9:16", "3:4", "9:21")
     val displayModes = listOf("Default", "Fit (Crop)", "Fit (Stretch)")
-    val unavailable = "Belum didukung pada versi RANAH USB CAMERA saat ini."
-    Column(Modifier.fillMaxSize().background(Color(0xFF303030))) {
-        Row(
-            Modifier.fillMaxWidth().background(Color(0xFF4053B5)).statusBarsPadding().height(64.dp).padding(horizontal = 18.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TextButton(
-                onClick = onBack,
-                modifier = Modifier.size(56.dp),
-                contentPadding = PaddingValues(0.dp)
-            ) {
-                Text("‹", color = Color.White, fontSize = 40.sp)
-            }
+
+    Column(Modifier.fillMaxSize().background(page)) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().height(66.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack, modifier = Modifier.size(48.dp), contentPadding = PaddingValues(0.dp)) { Text("‹", color = accent, fontSize = 40.sp) }
             Spacer(Modifier.width(12.dp))
-            Text("Pengaturan", color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Medium)
+            Column {
+                Text("Pengaturan", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("RANAH USB CAMERA  •  PUSAT KONTROL", color = muted, fontSize = 10.sp, letterSpacing = 1.sp)
+            }
         }
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 20.dp)
-        ) {
-            SettingsSectionTitle("Umum")
-            SettingsSwitchItem("Paksa Tampilan Mendatar", forceLandscape, onForceLandscapeChange,
-                "Mengunci orientasi aplikasi ke posisi mendatar.")
-            SettingsSwitchItem("Aktifkan Jendela Mengambang (PIP)", pipEnabled, onPipEnabledChange,
-                "Memerlukan Android 8.0 atau lebih baru.")
-            SettingsSwitchItem("Masuk PIP Otomatis Saat Keluar Aplikasi", autoPipEnabled,
-                onAutoPipEnabledChange, "Aktifkan PIP terlebih dahulu.", enabled = pipEnabled)
-            SettingsTextItem("Buka Jendela Mengambang Sekarang",
-                "Buka monitor kecil di atas aplikasi lain.", onClick = onEnterPip)
-            SettingsSwitchItem("Layar Penuh Saat Aplikasi Dibuka", fullscreenOnLaunch, onFullscreenOnLaunchChange,
-                "Berlaku saat aplikasi dibuka kembali.")
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 28.dp)) {
+            Card(Modifier.fillMaxWidth().padding(top = 10.dp), shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = panel),
+                border = androidx.compose.foundation.BorderStroke(1.dp, accent.copy(alpha = 0.35f))) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(58.dp).background(panelAlt, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                        Text("◉", color = accent, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("RANAH USB CAMERA", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("Monitor • Foto • Video • Pemantauan", color = muted, fontSize = 12.sp)
+                    }
+                    Text("›", color = accent, fontSize = 28.sp)
+                }
+            }
 
-            SettingsSectionTitle("Kamera USB")
-            SettingsTextItem("Status Kamera", status)
-            SettingsTextItem("Resolusi dan FPS yang Didukung",
-                if (supportedSizes.isEmpty()) "Hubungkan kamera USB untuk membaca mode yang tersedia."
-                else "${supportedSizes.size} mode terdeteksi. Ketuk untuk memilih resolusi dan FPS.",
-                onClick = { if (supportedSizes.isNotEmpty()) resolutionDialog = true })
-            SettingsTextItem("FPS Preview Saat Ini", if (fps == "--") "Belum ada frame kamera" else "$fps FPS")
+            SettingsSectionTitle("PRATINJAU", accent)
+            SettingsGroup(panel) {
+                SettingsSwitchItem("Biarkan layar tetap menyala", fullscreenOnLaunch, onFullscreenOnLaunchChange, "Menjaga layar monitor tetap aktif saat aplikasi dibuka.")
+                SettingsSwitchItem("Tampilkan parameter pratinjau", showOverlay, onShowOverlayChange, "Menampilkan informasi kamera di atas gambar.")
+                SettingsSwitchItem("Tampilkan FPS", showFps, onShowFpsChange, "Menampilkan jumlah frame per detik.")
+            }
 
-            SettingsSectionTitle("Tampilan Video")
-            SettingsTextItem("Judul Aplikasi", appTitle.ifBlank { "RANAH USB CAMERA" }, onClick = { titleDialog = true })
-            SettingsTextItem("Rasio Tampilan", if (aspectRatio == "Default") "Bawaan (16:9)" else aspectRatio,
-                onClick = { aspectDialog = true })
-            SettingsTextItem("Mode Tampilan", displayMode, onClick = { displayDialog = true })
-            SettingsSwitchItem("Tampilkan Lapisan Informasi", showOverlay, onShowOverlayChange)
-            SettingsSwitchItem("Tampilkan Indikator Audio", showAudioIndicator, onShowAudioIndicatorChange)
-            SettingsSwitchItem("Tampilkan FPS", showFps, onShowFpsChange)
+            SettingsSectionTitle("TAMPILAN DAN BAHASA", accent)
+            SettingsGroup(panel) {
+                Text("Tema tampilan", color = Color.White, fontSize = 15.sp, modifier = Modifier.padding(start = 16.dp, top = 16.dp, bottom = 10.dp))
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).background(panelAlt, RoundedCornerShape(16.dp)).padding(4.dp)) {
+                    SettingsThemeChoice("●  Tengah Malam", !blackGold, accent, Modifier.weight(1f)) {
+                        blackGold = false; prefs.edit().putBoolean("theme_black_gold", false).apply()
+                    }
+                    SettingsThemeChoice("●  Hitam & Emas", blackGold, Color(0xFFE8BE78), Modifier.weight(1f)) {
+                        blackGold = true; prefs.edit().putBoolean("theme_black_gold", true).apply()
+                    }
+                }
+                SettingsTextItem("Bahasa aplikasi", "Bahasa Indonesia • mengikuti pilihan aplikasi")
+                SettingsSwitchItem("Paksa tampilan mendatar", forceLandscape, onForceLandscapeChange, "Mengunci aplikasi ke orientasi landscape.")
+            }
 
-            SettingsSectionTitle("Perekaman")
-            SettingsTextItem("Kontrol Rekaman", "Gunakan tombol REC pada layar monitor untuk mulai dan menghentikan rekaman.")
-            SettingsTextItem("Format Rekaman", "MP4")
-            SettingsTextItem("Lokasi Penyimpanan", "Movies/RANAH USB CAMERA pada Galeri (Android 10 ke atas).")
-            SettingsTextItem("Status Rekaman", if (status.contains("rekam", ignoreCase = true)) status else "Rekaman dimulai dari tombol REC pada monitor.")
+            SettingsSectionTitle("KAMERA DAN KONEKSI", accent)
+            SettingsGroup(panel) {
+                SettingsTextItem("Status kamera", status)
+                SettingsTextItem("Resolusi dan FPS yang didukung",
+                    if (supportedSizes.isEmpty()) "Hubungkan kamera USB untuk membaca mode yang tersedia."
+                    else "${supportedSizes.size} mode terdeteksi. Ketuk untuk memilih.",
+                    onClick = { if (supportedSizes.isNotEmpty()) resolutionDialog = true })
+                SettingsTextItem("FPS pratinjau saat ini", if (fps == "--") "Belum ada frame kamera" else "${fps} FPS")
+                SettingsSwitchItem("Indikator audio", showAudioIndicator, onShowAudioIndicatorChange, "Menampilkan indikator audio jika tersedia.")
+                SettingsTextItem("Bantuan koneksi", "Periksa kabel OTG, daya capture card, dan izin USB.")
+            }
 
-            SettingsSectionTitle("Informasi")
-            SettingsTextItem("Mode Perangkat", "Resolusi dan FPS ditampilkan berdasarkan daftar mode yang dilaporkan kamera USB.")
-            SettingsTextItem("Fitur Lanjutan", "Kontrol audio UVC, bitrate manual, server streaming, dan deteksi gerakan belum tersedia pada versi ini.")
-            Spacer(Modifier.height(12.dp))
-            Text("RANAH USB CAMERA", Modifier.fillMaxWidth().padding(20.dp),
-                color = Color.Gray, fontSize = 12.sp)
+            SettingsSectionTitle("TAMPILAN VIDEO", accent)
+            SettingsGroup(panel) {
+                SettingsTextItem("Nama aplikasi", appTitle.ifBlank { "RANAH USB CAMERA" }, onClick = { titleDialog = true })
+                SettingsTextItem("Rasio tampilan", if (aspectRatio == "Default") "Bawaan (16:9)" else aspectRatio, onClick = { aspectDialog = true })
+                SettingsTextItem("Mode tampilan", displayMode, onClick = { displayDialog = true })
+                SettingsTextItem("Mode fullscreen", "Gunakan tombol layar penuh pada monitor untuk memperluas pratinjau.")
+            }
+
+            SettingsSectionTitle("REKAM VIDEO DAN JENDELA", accent)
+            SettingsGroup(panel) {
+                SettingsSwitchItem("Aktifkan Picture in Picture", pipEnabled, onPipEnabledChange, "Menampilkan monitor kecil di atas aplikasi lain.")
+                SettingsSwitchItem("Masuk PIP otomatis saat keluar", autoPipEnabled, onAutoPipEnabledChange, "Aktifkan PIP terlebih dahulu.", enabled = pipEnabled)
+                SettingsTextItem("Buka jendela mengambang sekarang", "Memerlukan kamera USB yang sudah terhubung.", onClick = onEnterPip)
+                SettingsTextItem("Format rekaman", "MP4")
+                SettingsTextItem("Lokasi penyimpanan", "Movies/RANAH USB CAMERA")
+            }
+
+            SettingsSectionTitle("BANTUAN DAN TENTANG", accent)
+            SettingsGroup(panel) {
+                SettingsTextItem("Panduan pengguna", "USB OTG • HDMI Capture • IP Camera")
+                SettingsTextItem("Kirim masukan", "Bantu kami menyempurnakan RANAH USB CAMERA.")
+                SettingsTextItem("Tentang RANAH USB CAMERA", "Dikembangkan oleh Ranah CCTV Bukittinggi.")
+            }
+            Text("RANAH USB CAMERA  •  RANAH CCTV BUKITTINGGI", Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 12.dp),
+                color = muted, fontSize = 10.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, letterSpacing = 1.sp)
         }
     }
 
-    if (resolutionDialog) {
-        AlertDialog(
-            onDismissRequest = { resolutionDialog = false },
-            containerColor = Color(0xFF424242),
-            title = { Text("Resolusi yang Didukung Kamera", color = Color.White) },
-            text = {
-                Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
-                    supportedSizes.forEach { size ->
-                        Row(Modifier.fillMaxWidth().clickable {
-                            onSelectPreviewSize(size)
-                            resolutionDialog = false
-                        }.padding(vertical = 12.dp, horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${size.width} × ${size.height}  •  ${size.fps} FPS", color = Color.White, fontSize = 15.sp)
-                        }
-                    }
+    if (resolutionDialog) AlertDialog(onDismissRequest = { resolutionDialog = false }, containerColor = panel,
+        title = { Text("Resolusi yang didukung kamera", color = Color.White) },
+        text = { Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+            supportedSizes.forEach { size ->
+                Row(Modifier.fillMaxWidth().clickable { onSelectPreviewSize(size); resolutionDialog = false }.padding(vertical = 12.dp, horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("${size.width} × ${size.height}  •  ${size.fps} FPS", color = Color.White, fontSize = 15.sp)
                 }
-            },
-            confirmButton = { TextButton(onClick = { resolutionDialog = false }) { Text("TUTUP", color = Color(0xFFFF4081)) } }        )
-    }
-    if (titleDialog) {
-        AlertDialog(
-            onDismissRequest = { titleDialog = false },
-            containerColor = Color(0xFF424242),
-            title = { Text("Judul Aplikasi", color = Color.White) },
-            text = {
-                OutlinedTextField(value = appTitle, onValueChange = onAppTitleChange,
-                    singleLine = true, modifier = Modifier.fillMaxWidth())
-            },
-            confirmButton = { TextButton(onClick = { titleDialog = false }) { Text("SIMPAN", color = Color(0xFFFF4081)) } }
-        )
-    }
-    if (aspectDialog) {
-        AlertDialog(
-            onDismissRequest = { aspectDialog = false },
-            containerColor = Color(0xFF424242),
-            title = { Text("Rasio Tampilan Video", color = Color.White) },
-            text = {
-                Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
-                    ratios.forEach { ratio ->
-                        Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable {
-                            onAspectRatioChange(ratio)
-                            aspectDialog = false
-                        }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = aspectRatio == ratio, onClick = {
-                                onAspectRatioChange(ratio)
-                                aspectDialog = false
-                            })
-                            Spacer(Modifier.width(14.dp))
-                            Text(if (ratio == "Default") "Bawaan (disarankan)" else ratio, color = Color.White, fontSize = 17.sp)
-                        }
-                    }
+            }
+        } },
+        confirmButton = { TextButton(onClick = { resolutionDialog = false }) { Text("TUTUP", color = accent) } }
+    )
+    if (titleDialog) AlertDialog(onDismissRequest = { titleDialog = false }, containerColor = panel,
+        title = { Text("Nama aplikasi", color = Color.White) },
+        text = { OutlinedTextField(value = appTitle, onValueChange = onAppTitleChange, singleLine = true, modifier = Modifier.fillMaxWidth()) },
+        confirmButton = { TextButton(onClick = { titleDialog = false }) { Text("SIMPAN", color = accent) } }
+    )
+    if (aspectDialog) AlertDialog(onDismissRequest = { aspectDialog = false }, containerColor = panel,
+        title = { Text("Rasio tampilan video", color = Color.White) },
+        text = { Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).verticalScroll(rememberScrollState())) {
+            ratios.forEach { ratio ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onAspectRatioChange(ratio); aspectDialog = false }.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = aspectRatio == ratio, onClick = { onAspectRatioChange(ratio); aspectDialog = false })
+                    Spacer(Modifier.width(12.dp))
+                    Text(if (ratio == "Default") "Bawaan (disarankan)" else ratio, color = Color.White)
                 }
-            },
-            confirmButton = { TextButton(onClick = { aspectDialog = false }) { Text("BATAL", color = Color(0xFFFF4081)) } }
-        )
-    }
-    if (displayDialog) {
-        AlertDialog(
-            onDismissRequest = { displayDialog = false },
-            containerColor = Color(0xFF424242),
-            title = { Text("Mode Tampilan", color = Color.White) },
-            text = {
-                Column {
-                    displayModes.forEach { mode ->
-                        Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable {
-                            onDisplayModeChange(mode)
-                            displayDialog = false
-                        }, verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = displayMode == mode, onClick = {
-                                onDisplayModeChange(mode)
-                                displayDialog = false
-                            })
-                            Spacer(Modifier.width(14.dp))
-                            Text(mode, color = Color.White, fontSize = 17.sp)
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { displayDialog = false }) { Text("BATAL", color = Color(0xFFFF4081)) } }
-        )
+            }
+        } },
+        confirmButton = { TextButton(onClick = { aspectDialog = false }) { Text("BATAL", color = accent) } }
+    )
+    if (displayDialog) AlertDialog(onDismissRequest = { displayDialog = false }, containerColor = panel,
+        title = { Text("Mode tampilan", color = Color.White) },
+        text = { Column { displayModes.forEach { mode ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable { onDisplayModeChange(mode); displayDialog = false }, verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = displayMode == mode, onClick = { onDisplayModeChange(mode); displayDialog = false })
+                Spacer(Modifier.width(12.dp))
+                Text(mode, color = Color.White)
+            }
+        } } },
+        confirmButton = { TextButton(onClick = { displayDialog = false }) { Text("BATAL", color = accent) } }
+    )
+}
+
+@Composable
+private fun SettingsGroup(color: Color, content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = color),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF344454))) {
+        Column(content = content)
     }
 }
 
 @Composable
-private fun SettingsSectionTitle(title: String) {
-    Text(title, Modifier.fillMaxWidth().padding(start = 20.dp, top = 22.dp, bottom = 9.dp),
-        color = Color(0xFFFF4081), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+private fun SettingsThemeChoice(label: String, selected: Boolean, accent: Color, modifier: Modifier, onClick: () -> Unit) {
+    Box(modifier.padding(2.dp).background(if (selected) accent.copy(alpha = 0.22f) else Color.Transparent, RoundedCornerShape(13.dp))
+        .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
+        Text(label, color = if (selected) Color.White else Color(0xFF9BA8B6), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun SettingsSectionTitle(title: String, accent: Color = Color(0xFF55B9F2)) {
+    Text(title, Modifier.fillMaxWidth().padding(start = 6.dp, top = 22.dp, bottom = 10.dp),
+        color = accent, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
 }
 
 @Composable
 private fun SettingsTextItem(title: String, summary: String? = null, onClick: (() -> Unit)? = null) {
-    Column(
-        Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(horizontal = 20.dp, vertical = 13.dp)
-    ) {
-        Text(title, color = Color.White, fontSize = 15.sp)
-        if (!summary.isNullOrBlank()) {
-            Spacer(Modifier.height(3.dp))
-            Text(summary, color = Color.LightGray, fontSize = 12.sp)
+    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable { onClick() } else Modifier).padding(horizontal = 17.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color(0xFFF2F5F8), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            if (!summary.isNullOrBlank()) {
+                Spacer(Modifier.height(4.dp))
+                Text(summary, color = Color(0xFF9BA8B6), fontSize = 11.sp)
+            }
         }
+        if (onClick != null) Text("›", color = Color(0xFF9BA8B6), fontSize = 25.sp)
     }
 }
 
 @Composable
-private fun SettingsSwitchItem(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    summary: String? = null,
-    enabled: Boolean = true
-) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
+private fun SettingsSwitchItem(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit,
+    summary: String? = null, enabled: Boolean = true) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(title, color = if (enabled) Color.White else Color.LightGray, fontSize = 15.sp)
+            Text(title, color = if (enabled) Color(0xFFF2F5F8) else Color.LightGray, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             if (!summary.isNullOrBlank()) {
-                Spacer(Modifier.height(3.dp))
-                Text(summary, color = Color.LightGray.copy(alpha = if (enabled) 0.85f else 0.55f), fontSize = 12.sp)
+                Spacer(Modifier.height(4.dp))
+                Text(summary, color = Color(0xFF9BA8B6), fontSize = 11.sp)
             }
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)

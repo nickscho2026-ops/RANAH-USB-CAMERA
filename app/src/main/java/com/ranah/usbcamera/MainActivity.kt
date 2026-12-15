@@ -512,7 +512,7 @@ fun RanahUsbCameraApp(
     var zoom by remember { mutableStateOf(1f) }
     var rotated by remember { mutableStateOf(false) }
     var flashOn by remember { mutableStateOf(false) }
-    var captureMode by remember { mutableStateOf(false) }
+    var captureMode by remember { mutableStateOf(true) }
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("ranah_settings", android.content.Context.MODE_PRIVATE) }
     var displayMode by remember { mutableStateOf(prefs.getString("display_mode", "Default") ?: "Default") }

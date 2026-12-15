@@ -1,10 +1,16 @@
-# RANAH USB CAMERA
+# RANAH TIMEMARK CAMERA
 
-Aplikasi kamera Android untuk:
+Aplikasi Android dokumentasi pekerjaan Ranah CCTV.
 
-- USB OTG UVC Camera
-- HDMI Capture Card
-- IP Camera RTSP
-- ONVIF Camera
+Fitur awal:
+- Kamera Android dengan cap tanggal dan jam pada foto.
+- Informasi proyek dan pelanggan.
+- Pengambilan lokasi GPS dan koordinat (izin lokasi diperlukan).
+- Watermark Ranah CCTV pada foto.
+- Foto dokumentasi SEBELUM dan SESUDAH.
+- Galeri lokal/offline.
+- Ekspor ringkasan laporan PDF.
 
-Dikembangkan oleh Ranah CCTV Bukittinggi.
+Dikembangkan untuk Ranah CCTV Bukittinggi.
+
+Build APK: GitHub Actions → Build RANAH TIMEMARK CAMERA APK.

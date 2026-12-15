@@ -645,7 +645,7 @@ fun RanahUsbCameraApp(
                         Row(Modifier.background(Color(0xE522272E), RoundedCornerShape(28.dp)).padding(4.dp),
                             horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             listOf(1f, 2f, 4f).forEach { factor ->
-                                Text("\${factor.toInt()}.0×",
+                                Text("${factor.toInt()}.0×",
                                     Modifier.background(if (zoom == factor) Color(0xFF24516D) else Color.Transparent, RoundedCornerShape(24.dp))
                                         .clickable { zoom = factor }.padding(horizontal = 12.dp, vertical = 10.dp),
                                     color = if (zoom == factor) Color.White else Color(0xFFB9C2CB), fontSize = 12.sp)

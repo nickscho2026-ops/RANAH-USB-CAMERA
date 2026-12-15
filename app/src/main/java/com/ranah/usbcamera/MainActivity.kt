@@ -520,8 +520,9 @@ fun RanahUsbCameraApp(
     var showOverlay by remember { mutableStateOf(prefs.getBoolean("show_overlay", true)) }
     var appTitle by remember { mutableStateOf(prefs.getString("app_title", "RANAH USB CAMERA") ?: "RANAH USB CAMERA") }
     val cameraIsOpen = status.contains("Kamera terbuka", ignoreCase = true) || ((fps.toIntOrNull() ?: 0) > 0)
+
     MaterialTheme(colorScheme = darkColorScheme()) {
-        Box(Modifier.fillMaxSize().background(Color(0xFF101317))) {
+        Box(Modifier.fillMaxSize().background(Color(0xFF11151A))) {
             AndroidView(
                 modifier = Modifier.fillMaxSize().graphicsLayer {
                     val crop = if (displayMode == "Fit (Crop)") 1.08f else 1f
@@ -530,18 +531,18 @@ fun RanahUsbCameraApp(
                     rotationZ = if (rotated) 90f else 0f
                 },
                 factory = { ctx ->
-                    AspectRatioSurfaceView(ctx).also {
+                    AspectRatioSurfaceView(ctx).also { view ->
                         when (aspectRatio) {
-                            "16:9" -> it.setAspectRatio(16, 9)
-                            "4:3" -> it.setAspectRatio(4, 3)
-                            "1:1" -> it.setAspectRatio(1, 1)
-                            "21:9" -> it.setAspectRatio(21, 9)
-                            "9:16" -> it.setAspectRatio(9, 16)
-                            "3:4" -> it.setAspectRatio(3, 4)
-                            "9:21" -> it.setAspectRatio(9, 21)
-                            else -> it.setAspectRatio(16, 9)
+                            "16:9" -> view.setAspectRatio(16, 9)
+                            "4:3" -> view.setAspectRatio(4, 3)
+                            "1:1" -> view.setAspectRatio(1, 1)
+                            "21:9" -> view.setAspectRatio(21, 9)
+                            "9:16" -> view.setAspectRatio(9, 16)
+                            "3:4" -> view.setAspectRatio(3, 4)
+                            "9:21" -> view.setAspectRatio(9, 21)
+                            else -> view.setAspectRatio(16, 9)
                         }
-                        onSurfaceReady(it)
+                        onSurfaceReady(view)
                     }
                 },
                 update = { view ->
@@ -558,30 +559,31 @@ fun RanahUsbCameraApp(
                     onSurfaceReady(view)
                 }
             )
-            if (!cameraIsOpen) {
-                Box(Modifier.fillMaxSize().background(Color(0x66191E25)))
-                Box(Modifier.align(Alignment.Center).size(330.dp).background(Color(0x221F2935), RoundedCornerShape(48.dp)))
-            }
+
             if (!inPipMode) {
                 if (showOverlay) {
                     Row(
-                        Modifier.align(Alignment.TopStart).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)
-                            .padding(start = 18.dp, end = 14.dp, top = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween
+                        Modifier.align(Alignment.TopStart).fillMaxWidth()
+                            .windowInsetsPadding(WindowInsets.statusBars)
+                            .padding(start = 20.dp, end = 18.dp, top = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(appTitle, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             Text("MONITOR KAMERA • RANAH CCTV", color = Color(0xFF9BA8B6), fontSize = 10.sp, letterSpacing = 1.sp)
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("◉", color = Color(0xFF55B9F2), fontSize = 25.sp, modifier = Modifier.clickable { settingsExpanded = true }.padding(8.dp))
-                            Text("⚙", color = Color(0xFFB7C2CE), fontSize = 29.sp, modifier = Modifier.clickable { settingsExpanded = true }.padding(8.dp))
-                        }
+                        Text("◉", color = Color(0xFF55B9F2), fontSize = 23.sp,
+                            modifier = Modifier.clickable { settingsExpanded = true }.padding(horizontal = 10.dp, vertical = 8.dp))
+                        Text("⚙", color = Color(0xFFB7C2CE), fontSize = 27.sp,
+                            modifier = Modifier.clickable { settingsExpanded = true }.padding(start = 8.dp, end = 2.dp))
                     }
                 }
+
                 Row(
-                    Modifier.align(Alignment.TopStart).padding(start = 20.dp, top = 105.dp)
-                        .background(Color(0xAA171D25), RoundedCornerShape(30.dp)).padding(horizontal = 13.dp, vertical = 8.dp),
+                    Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.statusBars)
+                        .padding(start = 20.dp, top = 76.dp)
+                        .background(Color(0xCC202832), RoundedCornerShape(24.dp))
+                        .padding(horizontal = 14.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(Modifier.size(8.dp).background(if (cameraIsOpen) Color(0xFF48D597) else Color(0xFF778391), RoundedCornerShape(50)))
@@ -592,59 +594,83 @@ fun RanahUsbCameraApp(
                         Text("$fps FPS", color = Color(0xFF55C5FF), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
-                Box(Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars).padding(top = 62.dp, end = 18.dp)
-                    .size(52.dp).background(Color(0xAA202832), RoundedCornerShape(50)).clickable { onToggleFullscreen() }, contentAlignment = Alignment.Center) {
-                    Text(if (isFullscreen) "⊡" else "⛶", color = Color.White, fontSize = 25.sp)
-                }
+
+                Box(
+                    Modifier.align(Alignment.TopEnd).windowInsetsPadding(WindowInsets.statusBars)
+                        .padding(top = 66.dp, end = 18.dp).size(48.dp)
+                        .background(Color(0xCC202832), RoundedCornerShape(50))
+                        .clickable { onToggleFullscreen() },
+                    contentAlignment = Alignment.Center
+                ) { Text(if (isFullscreen) "⊡" else "⛶", color = Color.White, fontSize = 24.sp) }
+
                 if (!cameraIsOpen) {
-                    Column(Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text("▣", color = Color(0xFF5C6C7C), fontSize = 58.sp)
-                        Text("Belum ada perangkat terdeteksi", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                    Column(
+                        Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 24.dp)
+                            .background(Color(0xD9161C23), RoundedCornerShape(28.dp))
+                            .padding(horizontal = 22.dp, vertical = 24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Text("▣", color = Color(0xFF71869A), fontSize = 42.sp)
+                        Text("Belum ada perangkat terdeteksi", color = Color.White, fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         Text("Sambungkan kamera USB atau HDMI Capture melalui OTG, lalu pindai perangkat.",
-                            color = Color(0xFFCAD1D9), fontSize = 14.sp, lineHeight = 21.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                            color = Color(0xFFB8C2CC), fontSize = 13.sp, lineHeight = 19.sp,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Button(onClick = onConnectUsb, modifier = Modifier.weight(1f), shape = RoundedCornerShape(28.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF24516D))) { Text("⟳  Cari perangkat", maxLines = 1) }
-                            OutlinedButton(onClick = { helpExpanded = true }, modifier = Modifier.weight(1f), shape = RoundedCornerShape(28.dp)) {
-                                Text("?  Bantuan koneksi", maxLines = 1)
+                            Button(onClick = onConnectUsb, modifier = Modifier.weight(1f).height(48.dp),
+                                shape = RoundedCornerShape(24.dp), contentPadding = PaddingValues(horizontal = 10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF24516D))) {
+                                Text("⟳  Cari perangkat", fontSize = 12.sp, maxLines = 1)
+                            }
+                            OutlinedButton(onClick = { helpExpanded = true }, modifier = Modifier.weight(1f).height(48.dp),
+                                shape = RoundedCornerShape(24.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+                                Text("?  Bantuan", fontSize = 12.sp, maxLines = 1)
                             }
                         }
                     }
                 }
-                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp).padding(bottom = 176.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    OutlinedButton(onClick = { rotated = !rotated }, shape = RoundedCornerShape(30.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 8.dp)) { Text("⟳", fontSize = 20.sp) }
-                    Row(Modifier.background(Color(0xCC20252C), RoundedCornerShape(30.dp)).padding(5.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        listOf(1f, 2f, 4f).forEach { factor ->
-                            Text("${factor.toInt()}.0×", Modifier.background(if (zoom == factor) Color(0xFF254B63) else Color.Transparent, RoundedCornerShape(24.dp))
-                                .clickable { zoom = factor }.padding(horizontal = 13.dp, vertical = 11.dp),
-                                color = if (zoom == factor) Color(0xFF8BCDF2) else Color.LightGray, fontSize = 13.sp)
+
+                Column(
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        .windowInsetsPadding(WindowInsets.navigationBars)
+                        .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 14.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        OutlinedButton(onClick = { rotated = !rotated }, shape = RoundedCornerShape(28.dp),
+                            contentPadding = PaddingValues(horizontal = 15.dp, vertical = 8.dp)) { Text("⟳  Putar", fontSize = 12.sp) }
+                        Row(Modifier.background(Color(0xE522272E), RoundedCornerShape(28.dp)).padding(4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            listOf(1f, 2f, 4f).forEach { factor ->
+                                Text("\${factor.toInt()}.0×",
+                                    Modifier.background(if (zoom == factor) Color(0xFF24516D) else Color.Transparent, RoundedCornerShape(24.dp))
+                                        .clickable { zoom = factor }.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    color = if (zoom == factor) Color.White else Color(0xFFB9C2CB), fontSize = 12.sp)
+                            }
                         }
+                        OutlinedButton(onClick = onEnterPip, shape = RoundedCornerShape(28.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) { Text("▣  PIP", fontSize = 12.sp) }
                     }
-                    OutlinedButton(onClick = onEnterPip, shape = RoundedCornerShape(30.dp), contentPadding = PaddingValues(horizontal = 13.dp, vertical = 8.dp)) { Text("▣", fontSize = 20.sp) }
-                }
-                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 28.dp).padding(bottom = 92.dp)
-                    .background(Color(0xAA20252C), RoundedCornerShape(40.dp)).padding(6.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).height(54.dp), contentAlignment = Alignment.Center) { Text("Tampilan monitor", color = Color(0xFF9FB1C0), fontSize = 13.sp) }
-                    Button(onClick = onToggleRecording, modifier = Modifier.weight(1f).height(54.dp), shape = RoundedCornerShape(34.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = if (isRecording) Color(0xFF8F3038) else Color(0xFF24516D))) {
-                        Text(if (isRecording) "■  Hentikan rekam" else "●  Rekam video", color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Button(onClick = onToggleRecording, modifier = Modifier.fillMaxWidth().height(54.dp),
+                        shape = RoundedCornerShape(28.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = if (isRecording) Color(0xFF9B343C) else Color(0xFF24516D))) {
+                        Text(if (isRecording) "■   HENTIKAN REKAMAN" else "●   MULAI REKAM VIDEO",
+                            color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
-                }
-                Row(Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(horizontal = 34.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("▧", color = Color.White, fontSize = 27.sp)
-                    Box(Modifier.size(66.dp).background(Color(0xFFB8C0C8), RoundedCornerShape(50))
-                        .clickable { if (cameraIsOpen) onToggleRecording() }, contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(52.dp).background(Color(0xFF59636D), RoundedCornerShape(50)))
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("▧", color = Color(0xFFD7DEE6), fontSize = 25.sp)
+                        Text("RANAH USB CAMERA", color = Color(0xFF778391), fontSize = 10.sp, letterSpacing = 1.sp)
+                        Text("☷", color = Color(0xFFD7DEE6), fontSize = 25.sp,
+                            modifier = Modifier.clickable { settingsExpanded = true })
                     }
-                    Text("☷", color = Color.White, fontSize = 27.sp, modifier = Modifier.clickable { settingsExpanded = true })
                 }
             }
         }
+
         if (helpExpanded) {
             AlertDialog(onDismissRequest = { helpExpanded = false }, title = { Text("Bantuan koneksi USB") },
                 text = { Text("1. Pastikan adaptor OTG mendukung data.\n2. Sambungkan HDMI Capture atau webcam USB.\n3. Pastikan capture card mendapat daya yang cukup.\n4. Tekan Cari perangkat dan izinkan akses USB saat diminta.") },
@@ -663,7 +689,8 @@ fun RanahUsbCameraApp(
                 pipEnabled = pipEnabled, onPipEnabledChange = onPipEnabledChange,
                 autoPipEnabled = autoPipEnabled, onAutoPipEnabledChange = onAutoPipEnabledChange,
                 fullscreenOnLaunch = fullscreenOnLaunch, onFullscreenOnLaunchChange = onFullscreenOnLaunchChange,
-                onEnterPip = onEnterPip, onBack = { prefs.edit().putString("app_title", appTitle).apply(); settingsExpanded = false }
+                onEnterPip = onEnterPip,
+                onBack = { prefs.edit().putString("app_title", appTitle).apply(); settingsExpanded = false }
             )
         }
     }

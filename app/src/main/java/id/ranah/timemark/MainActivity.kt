@@ -170,7 +170,7 @@ private fun RanahTimemarkApp() {
                                         } else bitmap
                                         val stamped = rotated.copy(Bitmap.Config.ARGB_8888, true)
                                         val canvas = Canvas(stamped)
-                                        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = (stamped.width * 0.027f).coerceAtLeast(24f); setShadowLayer(3f, 1f, 1f, android.graphics.Color.BLACK) }
+                                        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = android.graphics.Color.WHITE; textSize = (stamped.width * 0.027f).coerceAtLeast(24f); setShadowLayer(3f, 1f, 1f, android.graphics.Color.BLACK) }
                                         val lines = listOf("RANAH CCTV  •  $captureMode", SimpleDateFormat("dd MMM yyyy  HH:mm:ss", Locale("id", "ID")).format(Date()), "Proyek: $project", "Pelanggan: ${customer.ifBlank { "-" }}", locationText, if (note.isNotBlank()) "Catatan: $note" else "")
                                         val lineHeight = paint.textSize * 1.45f
                                         val boxHeight = lineHeight * lines.count { it.isNotBlank() } + 34f
